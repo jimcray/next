@@ -129,6 +129,8 @@ export function WorkersSettings() {
             environmentId={environmentId}
             maxWorkers={status.maxWorkers}
             cpuCount={status.cpuCount ?? null}
+            performanceCores={status.performanceCores}
+            memoryBytes={status.memoryBytes}
           />
         ) : null}
         <DefaultBudgetRow

@@ -285,6 +285,25 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
   const hostUser = yield* HostProcess.Username;
   const taskViewer = configuredUser ?? (hostUser?.split("\\").at(-1) || null);
   const platform = yield* HostProcess.Platform;
+  // Apple silicon's performance cores; other platforms do not tell them apart.
+  const performanceCores = yield* Effect.cached(
+    platform !== "darwin"
+      ? Effect.succeed(null)
+      : runner
+          .run({
+            command: "sysctl",
+            args: ["-n", "hw.perflevel0.physicalcpu"],
+            timeout: "5 seconds",
+            timeoutBehavior: "timedOutResult",
+          })
+          .pipe(
+            Effect.map((result) => {
+              const count = result.code === 0 ? Number(result.stdout.trim()) : Number.NaN;
+              return Number.isInteger(count) && count > 0 ? count : null;
+            }),
+            Effect.orElseSucceed(() => null),
+          ),
+  );
   const skillHost = { platform, home: yield* HostProcess.HomeDirectory, env };
 
   // Set by the desktop app beside the AGENTD_BIN of the agentd it carries.
@@ -397,6 +416,11 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       ? Effect.succeed(null)
       : decodeInstallRecord(text).pipe(Effect.orElseSucceed(() => null));
   const readInstallRecord = readInstallText.pipe(Effect.flatMap(decodeInstallText));
+  const localHardware = Effect.map(performanceCores, (performance) => ({
+    cpuCount: NodeOS.availableParallelism(),
+    memoryBytes: NodeOS.totalmem(),
+    ...(performance === null ? {} : { performanceCores: performance }),
+  }));
 
   // agentd's services on a missing or old agentd: checked on start and after a Repair, never moved
   // unless the user confirms Repair.
@@ -609,7 +633,7 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       dollarBudgets,
       maxWorkers,
       missingSkills: defaultWorker === null ? null : yield* missingSkills(defaultWorker),
-      ...(status.setUp ? { cpuCount: NodeOS.availableParallelism() } : {}),
+      ...(status.setUp ? yield* localHardware : {}),
       binary: yield* binary,
       install,
       ...(servicesProblem === null ? {} : { servicesProblem }),

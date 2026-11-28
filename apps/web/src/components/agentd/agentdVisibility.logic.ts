@@ -175,9 +175,27 @@ export function offerAccountLink(
   return account.supported && account.problem === "setup";
 }
 
-/** A local worker limit for this many CPUs: one worker per four cores, at least one. */
-export function suggestedMaxWorkers(cpuCount: number): number {
-  return Math.min(AGENTD_MAX_WORKERS_LIMIT, Math.max(1, Math.floor(cpuCount / 4)));
+const GIB = 1024 ** 3;
+
+/**
+ * LibraOS Engine's default local worker limit: half the performance cores (all cores / 3 where
+ * they are not told apart), at most one per 16 GB of memory, never below 4. A machine sold as
+ * 32 GB reports a little less, hence the 2 GiB.
+ */
+export function suggestedMaxWorkers(hardware: {
+  readonly cpuCount: number;
+  readonly performanceCores?: number | undefined;
+  readonly memoryBytes?: number | undefined;
+}): number {
+  const byCores =
+    hardware.performanceCores !== undefined && hardware.performanceCores > 0
+      ? Math.floor(hardware.performanceCores / 2)
+      : Math.floor(Math.max(hardware.cpuCount, 1) / 3);
+  const byMemory =
+    hardware.memoryBytes !== undefined && hardware.memoryBytes > 0
+      ? Math.floor((hardware.memoryBytes + 2 * GIB) / (16 * GIB))
+      : byCores;
+  return Math.min(AGENTD_MAX_WORKERS_LIMIT, Math.max(4, Math.min(byCores, byMemory)));
 }
 
 /** A typed local worker limit, or null when it is not a whole number agentd takes. */

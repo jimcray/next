@@ -332,6 +332,10 @@ export const AgentdStatus = Schema.Struct({
   maxWorkers: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   /** CPUs on the machine local workers run on, for a suggested `maxWorkers`. */
   cpuCount: Schema.optionalKey(Schema.Number),
+  /** Performance cores on that machine, where the platform tells them apart (macOS). */
+  performanceCores: Schema.optionalKey(Schema.Number),
+  /** That machine's memory in bytes, for a suggested `maxWorkers`. */
+  memoryBytes: Schema.optionalKey(Schema.Number),
   teamServer: NullableString,
   checks: Schema.Array(AgentdDoctorCheck),
   /** The agentd binary the app runs. */

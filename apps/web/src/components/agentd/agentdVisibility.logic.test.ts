@@ -223,16 +223,24 @@ describe("offerAccountLink", () => {
 });
 
 describe("suggestedMaxWorkers", () => {
+  const gb = (n: number) => n * 1024 ** 3;
   it.each([
-    [1, 1],
-    [4, 1],
-    [7, 1],
-    [8, 2],
-    [16, 4],
-    [30, 7],
-    [512, 64],
-  ])("%i CPUs suggest %i workers", (cpus, expected) => {
-    expect(suggestedMaxWorkers(cpus)).toBe(expected);
+    [
+      "a Mac with 8 performance cores and 64 GB",
+      { cpuCount: 10, performanceCores: 8, memoryBytes: gb(64) },
+      4,
+    ],
+    [
+      "a Mac Studio with 16 performance cores and 128 GB",
+      { cpuCount: 20, performanceCores: 16, memoryBytes: gb(128) },
+      8,
+    ],
+    ["an 8 GB laptop", { cpuCount: 8, memoryBytes: gb(7.6) }, 4],
+    ["Linux with 32 cores and 128 GB", { cpuCount: 32, memoryBytes: gb(125.7) }, 7],
+    ["192 cores and 2 TB", { cpuCount: 192, memoryBytes: gb(2015) }, 64],
+    ["30 cores on a server that does not report memory", { cpuCount: 30 }, 10],
+  ] as const)("%s suggests %i workers", (_name, hardware, expected) => {
+    expect(suggestedMaxWorkers(hardware)).toBe(expected);
   });
 });
 
