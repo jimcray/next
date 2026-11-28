@@ -212,6 +212,7 @@ describe("AgentdBridge", () => {
         maxWorkers: 2,
         missingSkills: ["agentd-setup"],
         cpuCount: NodeOS.availableParallelism(),
+        memoryBytes: NodeOS.totalmem(),
         teamServer: "https://team.example:8443/agentd",
         firstSetup: false,
         checks: [
