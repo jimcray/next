@@ -3971,6 +3971,8 @@
   "9b41cfc6a42a5187": "同时运行的本地 Worker",
   "0ed3af8010b5b837": "请输入 1 到 64 之间的整数。",
   "68dbb020108c4406": "根据本机 {cpuCount} 个 CPU 核心建议：{suggested}。",
+  "1bc349135301c4b9": "根据本机 {performanceCores} 个性能核心和 {memoryGb} GB 内存建议：{suggested}。",
+  "ac3eb2bb75189378": "根据本机 {cpuCount} 个 CPU 核心和 {memoryGb} GB 内存建议：{suggested}。",
   "cd044bb9c4bcb299": "使用 {suggested}",
   "079a0da47fea549a": "本机上可同时运行的 Worker 数量。",
   "c1b7649ac731ed07": "插件",

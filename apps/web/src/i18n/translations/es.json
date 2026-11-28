@@ -3971,6 +3971,8 @@
   "9b41cfc6a42a5187": "Workers locales a la vez",
   "0ed3af8010b5b837": "Escribe un número entero del 1 al 64.",
   "68dbb020108c4406": "Sugerido para los {cpuCount} núcleos de CPU de esta máquina: {suggested}.",
+  "1bc349135301c4b9": "Sugerido para los {performanceCores} núcleos de rendimiento y {memoryGb} GB de memoria de esta máquina: {suggested}.",
+  "ac3eb2bb75189378": "Sugerido para los {cpuCount} núcleos de CPU y {memoryGb} GB de memoria de esta máquina: {suggested}.",
   "cd044bb9c4bcb299": "Usar {suggested}",
   "079a0da47fea549a": "Cuántos workers pueden ejecutarse a la vez en esta máquina.",
   "c1b7649ac731ed07": "Plugins",

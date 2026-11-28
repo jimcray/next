@@ -3971,6 +3971,8 @@
   "9b41cfc6a42a5187": "Local workers at once",
   "0ed3af8010b5b837": "Enter a whole number from 1 to 64.",
   "68dbb020108c4406": "Suggested for this machine’s {cpuCount} CPU cores: {suggested}.",
+  "1bc349135301c4b9": "Suggested for this machine’s {performanceCores} performance cores and {memoryGb} GB of memory: {suggested}.",
+  "ac3eb2bb75189378": "Suggested for this machine’s {cpuCount} CPU cores and {memoryGb} GB of memory: {suggested}.",
   "cd044bb9c4bcb299": "Use {suggested}",
   "079a0da47fea549a": "How many workers may run on this machine at the same time.",
   "c1b7649ac731ed07": "Plugins",

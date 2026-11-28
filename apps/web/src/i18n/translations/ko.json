@@ -3970,6 +3970,8 @@
   "9b41cfc6a42a5187": "동시에 실행할 로컬 워커",
   "0ed3af8010b5b837": "1부터 64까지의 정수를 입력하세요.",
   "68dbb020108c4406": "이 컴퓨터의 CPU 코어 {cpuCount}개 기준 권장값: {suggested}.",
+  "1bc349135301c4b9": "이 컴퓨터의 성능 코어 {performanceCores}개와 메모리 {memoryGb}GB 기준 권장값: {suggested}.",
+  "ac3eb2bb75189378": "이 컴퓨터의 CPU 코어 {cpuCount}개와 메모리 {memoryGb}GB 기준 권장값: {suggested}.",
   "cd044bb9c4bcb299": "{suggested}(으)로 설정",
   "079a0da47fea549a": "이 컴퓨터에서 동시에 실행할 수 있는 워커 수입니다.",
   "c1b7649ac731ed07": "플러그인",
