@@ -45,6 +45,12 @@ export const RELAY_SUBPROTOCOL = "libraos-relay.1";
  */
 export const relayTokenProtocol = (token: string): string => `libraos-relay.token.${token}`;
 
+/**
+ * The relay closes every socket of a person whose plans don't include remote access with this
+ * code. Pairing again does not help; an admin turning it on does, at any time.
+ */
+export const RELAY_CLOSE_NOT_ALLOWED = 4405;
+
 /** The route in a pairing link's fragment, or null when the link carries none or only part of it. */
 export const readRelayRouteFromUrl = (pairingUrl: string): RelayRoute | null => {
   let fragment: URLSearchParams;

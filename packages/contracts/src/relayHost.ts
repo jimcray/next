@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
@@ -22,6 +23,8 @@ export const RelayHostStatus = Schema.Struct({
       hostId: Schema.NullOr(Schema.String),
       /** Whether the server has its control socket to the relay open. */
       online: Schema.Boolean,
+      /** The relay refused it because the person's plans don't include remote access. */
+      notAllowed: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
     }),
   ),
   devices: Schema.Array(RelayHostDevice),

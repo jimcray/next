@@ -5440,6 +5440,7 @@
   "ace8fc1c643cf9f6": "A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one on your computer, under Workflows, then Definitions.",
   "fc9c3a00cfc18b55": "All kinds",
   "45a94c724845ec1d": "Other",
+  "79014dbebb49a6fe": "Remote access isn't turned on for your account, so this phone can't reach {host} through the relay. Ask your admin to turn it on.",
   "0f8a3c14dddea866": "{host} no longer lets this phone in through the relay. Pair it again with a new pairing link from {host}.",
   "42a387540c074b89": "Connected through the relay",
   "b833aea6cac0fa5f": "Connected directly",

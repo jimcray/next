@@ -4,6 +4,7 @@ import {
   type RelayRequestInit,
   type RelayTunnel,
   RelayTunnelError,
+  type RelayTunnelFailure,
   type RelayTunnelOptions,
   RelayWebSocket,
 } from "./device.ts";
@@ -25,8 +26,11 @@ export interface RelayRouterOptions {
   readonly onPaired: (hostLabel: string) => Promise<void> | void;
   /** A tunnel to the host opened. */
   readonly onOpened?: (hostLabel: string) => void;
-  /** The relay or the host refused this device (revoked, or no keys): only pairing again helps. */
-  readonly onRefused?: (hostLabel: string) => void;
+  /**
+   * The relay or the host refused this device. "unauthorized" (revoked, or no keys): only pairing
+   * again helps. "not-allowed": the person's plans lack remote access; an admin can turn it on.
+   */
+  readonly onRefused?: (hostLabel: string, reason: RelayRefusal) => void;
   readonly connect: DeviceSocketFactory;
   readonly randomBytes: (length: number) => Uint8Array | Promise<Uint8Array>;
   readonly tunnel?: Pick<RelayTunnelOptions, "openTimeoutMs" | "heartbeatMs" | "idleCloseMs">;
@@ -66,6 +70,11 @@ const requestUrl = (input: string | URL | Request): string =>
 const isRefused = (error: unknown) =>
   error instanceof RelayTunnelError && error.failure === "unauthorized";
 
+export type RelayRefusal = Extract<RelayTunnelFailure, "unauthorized" | "not-allowed">;
+
+const refusalOf = (failure: RelayTunnelFailure | undefined): RelayRefusal | null =>
+  failure === "unauthorized" || failure === "not-allowed" ? failure : null;
+
 export const createRelayRouter = (options: RelayRouterOptions): RelayRouter => {
   const tunnels = new Map<string, Promise<RelayTunnel>>();
 
@@ -97,11 +106,13 @@ export const createRelayRouter = (options: RelayRouterOptions): RelayRouter => {
       (tunnel) =>
         tunnel.onClose((failure) => {
           drop();
-          if (failure === "unauthorized") options.onRefused?.(label);
+          const refusal = refusalOf(failure);
+          if (refusal !== null) options.onRefused?.(label, refusal);
         }),
       (error: unknown) => {
         drop();
-        if (isRefused(error)) options.onRefused?.(label);
+        const refusal = refusalOf(error instanceof RelayTunnelError ? error.failure : undefined);
+        if (refusal !== null) options.onRefused?.(label, refusal);
       },
     );
     return opening;

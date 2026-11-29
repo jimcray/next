@@ -3,6 +3,7 @@ import { encodeText, type HttpHead } from "./frames.ts";
 import { Multiplexer, type MuxStream } from "./mux.ts";
 import { KEY_LENGTH, type KeyPair } from "./noise.ts";
 import {
+  RELAY_CLOSE_NOT_ALLOWED,
   RELAY_SUBPROTOCOL,
   type RelayRoute,
   relayDeviceEndpoint,
@@ -50,8 +51,14 @@ export const browserDeviceSocketFactory =
 /**
  * Why a tunnel failed or ended. "unauthorized": the relay refused the device token, or the host
  * refused the device key (revoked, or a spent pairing code); pairing again is the fix.
+ * "not-allowed": the person's plans don't include remote access; only an admin can fix that.
  */
-export type RelayTunnelFailure = "unauthorized" | "host-offline" | "unreachable" | "closed";
+export type RelayTunnelFailure =
+  | "unauthorized"
+  | "not-allowed"
+  | "host-offline"
+  | "unreachable"
+  | "closed";
 
 export class RelayTunnelError extends Error {
   override readonly name: string = "RelayTunnelError";
@@ -68,6 +75,7 @@ const failureOfClose = (code: number): RelayTunnelFailure => {
   if (code === 4401 || code === 4403 || code === SessionCloseCode.NOT_AUTHORIZED) {
     return "unauthorized";
   }
+  if (code === RELAY_CLOSE_NOT_ALLOWED) return "not-allowed";
   return code === 4404 ? "host-offline" : "closed";
 };
 

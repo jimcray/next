@@ -22,6 +22,7 @@ export const makeRelayHostRpc = (stateDir: string) => {
               relayUrl: overview.relay.relayUrl,
               hostId: overview.relay.hostId,
               online: overview.relay.online,
+              notAllowed: overview.relay.notAllowed,
             },
       devices: overview.devices,
     } satisfies RelayHostStatus;

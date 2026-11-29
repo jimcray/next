@@ -1,3 +1,4 @@
+import { RELAY_CLOSE_NOT_ALLOWED } from "@t3tools/relay-session/route";
 import { DesktopHomeConfig } from "@t3tools/shared/desktopIdentity";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -12,7 +13,13 @@ import { resolveBaseDir } from "../../os-jank.ts";
 import * as ManagedLimits from "../../policy/managedLimits.ts";
 import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../../serverRuntimeState.ts";
-import { parseRelayUrl, RELAY_SUBPROTOCOL, relayAuthHeaders, relayEndpoint } from "./relayApi.ts";
+import {
+  parseRelayUrl,
+  RELAY_NOT_ALLOWED_MESSAGE,
+  RELAY_SUBPROTOCOL,
+  relayAuthHeaders,
+  relayEndpoint,
+} from "./relayApi.ts";
 import { readRelayOverview, revokeRelayDevice } from "./relayDevices.ts";
 import {
   loadOrCreateHostKey,
@@ -118,7 +125,9 @@ const refusalText = (code: number) =>
     ? "The relay refused the token. Copy it again from the relay's web app."
     : code === 4403
       ? "The relay says this computer is revoked. Add it again in the relay's web app."
-      : `The relay closed the connection (code ${String(code)}).`;
+      : code === RELAY_CLOSE_NOT_ALLOWED
+        ? RELAY_NOT_ALLOWED_MESSAGE
+        : `The relay closed the connection (code ${String(code)}).`;
 
 const connectCommand = Command.make("connect", {
   baseDir: baseDirFlag,
@@ -178,6 +187,13 @@ const connectCommand = Command.make("connect", {
   ),
 );
 
+const connectionText = (relay: { readonly online: boolean; readonly notAllowed: boolean }) =>
+  relay.online
+    ? "open"
+    : relay.notAllowed
+      ? `refused. ${RELAY_NOT_ALLOWED_MESSAGE}`
+      : "not open (is the server running?)";
+
 const statusCommand = Command.make("status", { baseDir: baseDirFlag }).pipe(
   Command.withDescription("Show the relay this computer uses and its paired relay devices."),
   Command.withHandler((flags) =>
@@ -190,7 +206,7 @@ const statusCommand = Command.make("status", { baseDir: baseDirFlag }).pipe(
           : [
               `Relay: ${relay.relayUrl}`,
               `Host id: ${relay.hostId ?? "not known yet"}`,
-              `Connection: ${relay.online ? "open" : "not open (is the server running?)"}`,
+              `Connection: ${connectionText(relay)}`,
               `Paired relay devices: ${String(devices.length)}`,
               "",
             ].join("\n"),

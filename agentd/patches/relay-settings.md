@@ -6,7 +6,8 @@ paired and last connected. **Revoke** runs the same `revokeRelayDevice` as `lnex
 the key goes here first, then the relay drops the device's token. Reading needs `access:read` and
 revoking `access:write`, the grants the authorized clients list already uses; the server checks both.
 
-The relay host writes `relay/host-status.json` (open or not, with its pid) and
+The relay host writes `relay/host-status.json` (open or not, whether the relay last closed it with
+4405 because the person's plans don't include remote access, and its pid) and
 `relay/last-connected.json`, so the CLI and the page read connection state without the server's memory.
 
 A session made with a relay pairing code (the link's one-time token) is linked to the key that code

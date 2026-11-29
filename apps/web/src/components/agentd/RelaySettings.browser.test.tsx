@@ -36,7 +36,12 @@ const environmentId = "env-1" as EnvironmentId;
 const PAIRED = "2026-01-01T10:00:00.000Z";
 
 const connected: RelayHostStatus = {
-  relay: { relayUrl: "https://relay.example.com", hostId: "host-1", online: true },
+  relay: {
+    relayUrl: "https://relay.example.com",
+    hostId: "host-1",
+    online: true,
+    notAllowed: false,
+  },
   devices: [
     { deviceId: "dev-1", label: "My phone", addedAt: PAIRED, lastConnectedAt: PAIRED },
     { deviceId: "dev-2", label: "", addedAt: PAIRED, lastConnectedAt: null },
