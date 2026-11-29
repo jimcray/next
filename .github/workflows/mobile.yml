@@ -129,7 +129,7 @@ jobs:
             adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             adb shell cmd uimode night yes
             adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-            bash apps/mobile/maestro/run-flows.sh 10.0.2.2 "$RUNNER_TEMP/ui-android" || { adb wait-for-device; bash apps/mobile/maestro/run-flows.sh 10.0.2.2 "$RUNNER_TEMP/ui-android-retry"; }
+            bash apps/mobile/maestro/run-flows.sh 10.0.2.2 "$RUNNER_TEMP/ui-android"
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -139,9 +139,6 @@ jobs:
             ${{ runner.temp }}/ui-android/screenshots
             ${{ runner.temp }}/ui-android/maestro
             ${{ runner.temp }}/ui-android/host/server.log
-            ${{ runner.temp }}/ui-android-retry/screenshots
-            ${{ runner.temp }}/ui-android-retry/maestro
-            ${{ runner.temp }}/ui-android-retry/host/server.log
           if-no-files-found: warn
 
   ui-ios:
