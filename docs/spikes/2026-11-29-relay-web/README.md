@@ -8,6 +8,8 @@ directory, never `~/.t3`, and no hosted or production service.
 - Next: branch `feat/relay-web`. What changed and why: [`agentd/patches/relay-web.md`](../../../agentd/patches/relay-web.md).
 - Computing Gateway: branch `feat/relay-browser-auth`, commit `5ea34e5` ("relay: accept a browser's
   token as a subprotocol"). The protocol is documented in its `docs/api.md` under Tokens.
+- The same tests against a deployed gateway on another machine, with latency samples:
+  [`remote-gateway.md`](remote-gateway.md).
 - Scripts: [`scripts/`](scripts). `$W` below is a throwaway directory. Tokens, codes and keys are
   shown as `…`.
 

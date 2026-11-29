@@ -1,7 +1,7 @@
-// Drives the hosted web build against a local Next host in headless Chromium.
-// Usage: node e2e.mjs <profileDir> <outDir> pair <hosted> <host> <token> | pairurl <link> | open <url>
+// Drives the hosted web build in headless Chromium; logs console errors, failed requests, origins.
+// Usage: node e2e.mjs <profileDir> <outDir> pair <hosted> <host> <token> | pairurl <link>|- | open <url>
 //        | click <text>[||<text>...] | type <text>
-// Logs console errors, failed requests and origins, then screenshots <outDir>.
+// `pairurl -` reads the link from stdin, for links that carry a relay device token.
 import * as NodeModule from "node:module";
 import * as NodeFS from "node:fs";
 const require = NodeModule.createRequire(
@@ -14,10 +14,16 @@ NodeFS.mkdirSync(outDir, { recursive: true });
 // SPIKE_RESOLVE="MAP *.test 127.0.0.1" gives loopback servers non-loopback names, so the browser
 // applies mixed-content and local-network rules as it would for a real hosted origin.
 const resolve = process.env.SPIKE_RESOLVE;
+// SPIKE_SPKI="<base64 sha256 of a key>,..." trusts only those keys' certificates in this profile;
+// without it the profile ignores every certificate error, as in the local run.
+const spki = process.env.SPIKE_SPKI;
 const ctx = await chromium.launchPersistentContext(profile, {
   viewport: { width: 1400, height: 900 },
-  ignoreHTTPSErrors: true,
-  args: resolve ? [`--host-resolver-rules=${resolve}`] : [],
+  ignoreHTTPSErrors: !spki,
+  args: [
+    ...(resolve ? [`--host-resolver-rules=${resolve}`] : []),
+    ...(spki ? [`--ignore-certificate-errors-spki-list=${spki}`] : []),
+  ],
 });
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 if (process.env.SPIKE_TRACE_HISTORY) {
@@ -55,10 +61,24 @@ const state = `${outDir}/.last-url`;
 const wait = (ms) => page.waitForTimeout(ms);
 if (step === "pairurl") {
   // A whole hosted pairing link, such as one whose fragment carries a relay route.
-  await page.goto(args[0]);
+  let link = args[0];
+  if (link === "-") {
+    link = "";
+    for await (const chunk of process.stdin) link += chunk;
+    link = link.trim();
+  }
+  await page.goto(link);
   await wait(3000);
   await page.screenshot({ path: `${outDir}/pair-confirm.png` });
+  const clicked = performance.now();
   await page.getByRole("button", { name: "Add backend" }).click();
+  await page
+    .getByText("Backend paired")
+    .waitFor({ timeout: 30000 })
+    .then(() =>
+      console.log("paired", Math.round(performance.now() - clicked), "ms after Add backend"),
+    )
+    .catch(() => console.log("not paired after 30 s"));
   for (let i = 0; i < Number(args[1] ?? 12000) / 1000; i++) {
     await wait(1000);
     console.log("at", i + 1, "s", page.url());
