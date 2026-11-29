@@ -1,9 +1,6 @@
+import { makeRelaySessionTransport } from "@t3tools/client-runtime/relay";
 import type { DeviceSocket } from "@t3tools/relay-session/device";
-import { createRelayRouter } from "@t3tools/relay-session/deviceRouter";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
-import * as Socket from "effect/socket/Socket";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
 
@@ -34,12 +31,16 @@ export const clearRelayRefusal = (label: string) => setRefused(label, false);
 // keychain and crypto native modules are imported on first use rather than with it.
 const keyStore = () => import("./relayKeyStore");
 
-export const relayRouter = createRelayRouter({
-  load: async (label) => (await keyStore()).loadRelayRoute(label),
-  onPaired: async (label) => (await keyStore()).markRelayRoutePaired(label),
+export const relayTransport = makeRelaySessionTransport({
+  store: {
+    load: async (label) => (await keyStore()).loadRelayRoute(label),
+    save: async (label, stored) => (await keyStore()).saveRelayRoute(label, stored),
+    markPaired: async (label) => (await keyStore()).markRelayRoutePaired(label),
+    remove: async (label) => (await keyStore()).removeRelayRoute(label),
+  },
   onOpened: (label) => setRefused(label, false),
   onRefused: (label) => setRefused(label, true),
-  connect: (url, protocols, headers) =>
+  connect: (url, protocols, { headers }) =>
     new (globalThis.WebSocket as unknown as NativeWebSocketConstructor)(url, protocols, {
       headers,
     }),
@@ -47,22 +48,7 @@ export const relayRouter = createRelayRouter({
 });
 
 /** fetch that carries relay addresses through the relay and everything else as before. */
-export const relayAwareFetch = relayRouter.fetch((input, init) => fetch(input, init));
+export const relayAwareFetch = relayTransport.fetch((input, init) => fetch(input, init));
 
 /** Wraps the app's WebSocket constructor so relay addresses go through the relay tunnel. */
-export const withRelayWebSockets = <E, R>(
-  base: Layer.Layer<Socket.WebSocketConstructor, E, R>,
-): Layer.Layer<Socket.WebSocketConstructor, E, R> =>
-  Layer.effect(
-    Socket.WebSocketConstructor,
-    Effect.gen(function* () {
-      const open = yield* Socket.WebSocketConstructor;
-      const route = relayRouter.webSocket<Socket.WebSocketLike>((url, protocols) =>
-        open(url, protocols),
-      );
-      return (url, options) =>
-        options !== undefined && typeof options !== "string" && !Array.isArray(options)
-          ? open(url, options)
-          : route(url, options);
-    }),
-  ).pipe(Layer.provide(base));
+export const withRelayWebSockets = relayTransport.withWebSockets;

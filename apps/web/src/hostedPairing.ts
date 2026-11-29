@@ -66,8 +66,16 @@ export function readHostedPairingRequest(url: URL = new URL(window.location.href
   } satisfies HostedPairingRequest;
 }
 
+// The /pair page takes its one-time token out of the address before it pairs, and the router
+// reads the address again then; this keeps the page up to show how pairing ended.
+let hostedPairingSubmitted = false;
+
+export function markHostedPairingSubmitted(): void {
+  hostedPairingSubmitted = true;
+}
+
 export function hasHostedPairingRequest(url: URL = new URL(window.location.href)): boolean {
-  return readHostedPairingRequest(url) !== null;
+  return hostedPairingSubmitted || readHostedPairingRequest(url) !== null;
 }
 
 export function buildHostedPairingUrl(input: {

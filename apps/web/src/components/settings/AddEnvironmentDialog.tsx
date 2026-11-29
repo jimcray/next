@@ -50,6 +50,7 @@ import {
   connectPairing as connectPairingAtom,
   connectSshEnvironment as connectSshEnvironmentAtom,
 } from "~/connection/onboarding";
+import { relayPairingUrl } from "../agentd/relay/relayPairingLink";
 import { useEnvironmentQuery } from "~/state/query";
 import { desktopSshHostsStateAtom, filterDiscoveredSshHosts } from "~/state/desktopSshHosts";
 import { type EnvironmentPresentation, useRelayEnvironmentDiscovery } from "~/state/environments";
@@ -251,8 +252,9 @@ export function AddEnvironmentDialog({
     }
 
     const expected = routeTarget ?? prefill;
+    const relayLink = relayPairingUrl(savedBackendHost);
     const result = await connectPairing({
-      ...remotePairingInput,
+      ...(relayLink === null ? remotePairingInput : { pairingUrl: relayLink }),
       ...(expected ? { expectedEnvironmentId: expected.environmentId } : {}),
     });
     if (result._tag === "Failure") {

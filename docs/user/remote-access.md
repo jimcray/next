@@ -219,6 +219,13 @@ own. Under **Settings → Environments**, the computer's row says which one it i
 using. The phone keeps its relay keys in the system keychain, on that phone
 only.
 
+A browser pairs the same way when you paste the link under **Settings →
+Environments** in a LibraOS Next web app on another computer. A page served over `https://` cannot call a computer's plain
+`http://` address, so such a browser reaches the computer through the relay.
+The browser keeps its relay keys in this browser profile only, sealed with a key
+that the page's scripts can use but not read; clearing the site's data forgets
+them, and the browser has to pair again.
+
 ### Revoke a phone or stop using the relay
 
 **Settings → Relay** shows the relay this computer uses, whether the server is

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   buildHostedPairingUrl,
   hasHostedPairingRequest,
+  markHostedPairingSubmitted,
   readHostedPairingRequest,
 } from "./hostedPairing";
 
@@ -39,5 +40,13 @@ describe("hostedPairing", () => {
     expect(url.searchParams.get("label")).toBe("Workstation");
     expect(url.searchParams.has("token")).toBe(false);
     expect(url.hash).toBe("#token=pairing-token");
+  });
+
+  // Last: the mark lasts for the page's life.
+  it("stays on the pairing page once its token is submitted and stripped", () => {
+    const stripped = new URL("https://next.example.test/pair?host=100.64.1.2:3773");
+    expect(hasHostedPairingRequest(stripped)).toBe(false);
+    markHostedPairingSubmitted();
+    expect(hasHostedPairingRequest(stripped)).toBe(true);
   });
 });
