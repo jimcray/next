@@ -10,7 +10,12 @@ import {
   stripPairingTokenFromUrl,
   submitServerAuthCredential,
 } from "../../environments/primary";
-import { readHostedPairingRequest } from "../../hostedPairing";
+import { markHostedPairingSubmitted, readHostedPairingRequest } from "../../hostedPairing";
+import {
+  isBlockedAsMixedContent,
+  relayPairingUrl,
+  stripRelayRouteFromLocation,
+} from "../agentd/relay/relayPairingLink";
 import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -147,6 +152,7 @@ export function HostedPairingRouteSurface() {
     reportFailure: false,
   });
   const [request] = useState(readHostedPairingRequest);
+  const [relayLink] = useState(() => relayPairingUrl(window.location.href));
   // The origin shows the scheme along with the host.
   const [origin] = useState(() => {
     if (!request) return null;
@@ -195,12 +201,15 @@ export function HostedPairingRouteSurface() {
     setMessage(gt("Connecting to this backend."));
     setCanRetry(false);
     tokenSubmittedRef.current = true;
+    markHostedPairingSubmitted();
     stripPairingTokenFromUrl();
+    stripRelayRouteFromLocation();
 
-    const result = await connectPairingEnvironment({
-      host: request.host,
-      pairingCode: request.token,
-    });
+    const result = await connectPairingEnvironment(
+      relayLink === null
+        ? { host: request.host, pairingCode: request.token }
+        : { pairingUrl: relayLink },
+    );
     if (result._tag === "Success") {
       setStatus("paired");
       setMessage(
@@ -251,10 +260,23 @@ export function HostedPairingRouteSurface() {
       {status === "error" ? (
         <Alert variant="error" className="mt-5">
           <AlertDescription>
-            <T>
-              Verify the backend is reachable from this browser, supports CORS for hosted clients,
-              and is served over HTTPS when opening this page from HTTPS.
-            </T>
+            {relayLink !== null ? (
+              <T>
+                Neither the backend nor its relay answered. Check that LibraOS Next is running on
+                that computer and connected to the relay, then request a new pairing link.
+              </T>
+            ) : origin !== null && isBlockedAsMixedContent(window.location.href, origin) ? (
+              <T>
+                This page uses HTTPS, so the browser blocks the backend's plain HTTP address. Serve
+                the backend over HTTPS, or connect that computer to a relay and pair with a new
+                link.
+              </T>
+            ) : (
+              <T>
+                Verify the backend is reachable from this browser, supports CORS for hosted clients,
+                and is served over HTTPS when opening this page from HTTPS.
+              </T>
+            )}
           </AlertDescription>
         </Alert>
       ) : null}

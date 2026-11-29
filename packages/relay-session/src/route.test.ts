@@ -7,6 +7,7 @@ import {
   relayHostLabelOfUrl,
   type RelayRoute,
   setRelayRouteOnUrl,
+  stripRelayRouteFromUrl,
 } from "./route.ts";
 
 const ROUTE: RelayRoute = {
@@ -45,5 +46,13 @@ describe("relay route", () => {
     expect(relayDeviceEndpoint(ROUTE)).toBe(
       `wss://relay.example.test/relay/v1/device?host=${ROUTE.hostId}`,
     );
+  });
+
+  it("strips the route from a link and keeps the rest of its fragment", () => {
+    const routed = setRelayRouteOnUrl("https://hosted.example/pair?host=h#token=one-time", ROUTE);
+    expect(stripRelayRouteFromUrl(routed)).toBe(
+      "https://hosted.example/pair?host=h#token=one-time",
+    );
+    expect(stripRelayRouteFromUrl(routed)).not.toContain(ROUTE.deviceToken);
   });
 });

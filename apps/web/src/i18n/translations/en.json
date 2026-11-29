@@ -4493,6 +4493,8 @@
       }
     }
   ],
+  "f33126827be30932": "Neither the backend nor its relay answered. Check that LibraOS Next is running on that computer and connected to the relay, then request a new pairing link.",
+  "2a55c4cd5114f059": "This page uses HTTPS, so the browser blocks the backend's plain HTTP address. Serve the backend over HTTPS, or connect that computer to a relay and pair with a new link.",
   "ff5f1c260e87ecde": "Verify the backend is reachable from this browser, supports CORS for hosted clients, and is served over HTTPS when opening this page from HTTPS.",
   "984c25ffcae69300": "Add backend",
   "08570ee0982df89d": "Pairing...",
@@ -14197,6 +14199,7 @@
   "5d18537f82794deb": "The local environment is disabled.",
   "d5ef094f40aedece": "Terminal input",
   "f7046b10d49caab6": "Terminal scrollback",
+  "7c4e39de80247cf0": "Could not save the relay keys in this browser.",
   "24de858bbcf05f40": "Slide {number}",
   "368d650afefe9f19": "This browser cannot draw slides.",
   "0a6565f87240008e": "Preview limited to presentations with 1 to 500 slides.",

@@ -10,9 +10,9 @@ Only the phone's transport knows that address: its fetch and WebSocket construct
 one Noise tunnel per host (`packages/relay-session/src/device.ts`, `deviceRouter.ts`) and pass every
 other URL on. The relay host presents that address to the server as a local TLS proxy would, so DPoP
 proofs verify through the relay. A relay or host that refuses the phone answers as a refused
-sign-in, and the environment row asks to pair again. Web and desktop do not provide the relay
-capability, so they ignore the route and pair directly as before. Our code is
-`apps/mobile/src/features/agentd/relay` and the relay-session files above.
+sign-in, and the environment row asks to pair again. Web and the desktop renderer do the same
+through the shared transport in `relay-web.md`. Our code is `apps/mobile/src/features/agentd/relay`
+and the relay-session files above.
 
 ## Upstream files changed
 

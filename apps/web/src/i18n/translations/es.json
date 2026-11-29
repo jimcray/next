@@ -4493,6 +4493,8 @@
       }
     }
   ],
+  "f33126827be30932": "Ni el backend ni su relay respondieron. Comprueba que LibraOS Next se está ejecutando en ese equipo y está conectado al relay, y luego solicita un nuevo enlace de emparejamiento.",
+  "2a55c4cd5114f059": "Esta página usa HTTPS, así que el navegador bloquea la dirección HTTP simple del backend. Sirve el backend por HTTPS, o conecta ese equipo a un relay y empareja con un enlace nuevo.",
   "ff5f1c260e87ecde": "Comprueba que se puede acceder al backend desde este navegador, que admite CORS para clientes alojados y que se sirve por HTTPS cuando abres esta página desde HTTPS.",
   "984c25ffcae69300": "Añadir backend",
   "08570ee0982df89d": "Emparejando...",
@@ -14183,6 +14185,7 @@
   "5d18537f82794deb": "El entorno local está desactivado.",
   "d5ef094f40aedece": "Entrada de la terminal",
   "f7046b10d49caab6": "Historial de desplazamiento de la terminal",
+  "7c4e39de80247cf0": "No se pudieron guardar las claves del relay en este navegador.",
   "24de858bbcf05f40": "Diapositiva {number}",
   "368d650afefe9f19": "Este navegador no puede dibujar diapositivas.",
   "0a6565f87240008e": "La vista previa se limita a presentaciones de 1 a 500 diapositivas.",

@@ -4493,6 +4493,8 @@
       }
     }
   ],
+  "f33126827be30932": "Weder das Backend noch sein Relay hat geantwortet. Prüfe, ob LibraOS Next auf diesem Computer läuft und mit dem Relay verbunden ist, und fordere dann einen neuen Kopplungslink an.",
+  "2a55c4cd5114f059": "Diese Seite verwendet HTTPS, daher blockiert der Browser die reine HTTP-Adresse des Backends. Stelle das Backend über HTTPS bereit oder verbinde diesen Computer mit einem Relay und kopple mit einem neuen Link.",
   "ff5f1c260e87ecde": "Prüfe, ob das Backend von diesem Browser aus erreichbar ist, CORS für gehostete Clients unterstützt und über HTTPS ausgeliefert wird, wenn du diese Seite über HTTPS öffnest.",
   "984c25ffcae69300": "Backend hinzufügen",
   "08570ee0982df89d": "Wird gekoppelt...",
@@ -14190,6 +14192,7 @@
   "5d18537f82794deb": "Die lokale Umgebung ist deaktiviert.",
   "d5ef094f40aedece": "Terminal-Eingabe",
   "f7046b10d49caab6": "Terminal-Verlauf",
+  "7c4e39de80247cf0": "Die Relay-Schlüssel konnten in diesem Browser nicht gespeichert werden.",
   "24de858bbcf05f40": "Folie {number}",
   "368d650afefe9f19": "Dieser Browser kann keine Folien darstellen.",
   "0a6565f87240008e": "Vorschau nur für Präsentationen mit 1 bis 500 Folien.",

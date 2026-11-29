@@ -26,8 +26,24 @@ export const setRelayRouteOnUrl = (pairingUrl: string, route: RelayRoute): strin
   return url.toString();
 };
 
+/** The link without its relay route, so the device token does not stay in a browser's history. */
+export const stripRelayRouteFromUrl = (pairingUrl: string): string => {
+  const url = new URL(pairingUrl);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  for (const key of Object.values(FRAGMENT_KEYS)) fragment.delete(key);
+  url.hash = fragment.toString();
+  return url.toString();
+};
+
 /** The WebSocket subprotocol of every connection to the relay. */
 export const RELAY_SUBPROTOCOL = "libraos-relay.1";
+
+/**
+ * The device token as one more offered subprotocol, for sockets that cannot send headers
+ * (browsers). The relay selects only RELAY_SUBPROTOCOL, so the token is never sent back, and it
+ * never reads a token from the URL.
+ */
+export const relayTokenProtocol = (token: string): string => `libraos-relay.token.${token}`;
 
 /**
  * The relay closes every socket of a person whose plans don't include remote access with this

@@ -9,6 +9,7 @@ import * as PrimaryEnvironmentHttpClient from "../environments/primary/httpClien
 import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
 
 import * as Dpop from "../cloud/dpop";
+import { browserRelayTransport } from "../components/agentd/relay/browserRelayTransport";
 import * as ManagedRelayLayer from "../cloud/managedRelayLayer";
 import {
   relayTelemetryEnabled,
@@ -21,7 +22,12 @@ function configuredRelayUrl(): string {
   return resolveCloudPublicConfig().relayUrl ?? "http://relay.invalid";
 }
 
-const layerHttpClient = layerRemoteHttpClient((input, init) => globalThis.fetch(input, init));
+const layerHttpClient = layerRemoteHttpClient(
+  browserRelayTransport.fetch((input, init) => globalThis.fetch(input, init)),
+);
+const layerWebSockets = browserRelayTransport.withWebSockets(
+  Socket.layerWebSocketConstructorGlobal,
+);
 const layerRelayTracing = RelayTracing.layer(
   resolveRelayTracingConfig(),
   {
@@ -37,7 +43,7 @@ const layerRelayTracing = RelayTracing.layer(
 type RuntimeLayerSource =
   | typeof layerHttpClient
   | typeof Dpop.layer
-  | typeof Socket.layerWebSocketConstructorGlobal
+  | typeof layerWebSockets
   | typeof layerRelayTracing
   | typeof ClientTracer.layer
   | ReturnType<typeof ManagedRelayLayer.layer>;
@@ -66,7 +72,7 @@ export function __setPrimaryHttpRunnerForTests(runner?: PrimaryHttpEffectRunner)
 const layerRuntime = Layer.mergeAll(
   layerHttpClient,
   Dpop.layer,
-  Socket.layerWebSocketConstructorGlobal,
+  layerWebSockets,
   ClientTracer.layer,
   layerRelayTracing,
   ManagedRelayLayer.layer(configuredRelayUrl()).pipe(

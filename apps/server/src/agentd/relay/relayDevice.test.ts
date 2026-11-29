@@ -5,9 +5,14 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import type { DeviceSocket } from "@t3tools/relay-session/device";
+import {
+  browserDeviceSocketFactory,
+  type DeviceSocket,
+  type DeviceSocketFactory,
+} from "@t3tools/relay-session/device";
 import { createRelayRouter, type StoredRelayRoute } from "@t3tools/relay-session/deviceRouter";
 import {
+  RELAY_SUBPROTOCOL,
   readRelayRouteFromUrl,
   relayBaseUrl,
   relayHostLabel,
@@ -68,7 +73,7 @@ const memoryKeychain = () => {
   };
 };
 
-const connect = (url: string, protocols: ReadonlyArray<string>, headers: Record<string, string>) =>
+const connect: DeviceSocketFactory = (url, protocols, { headers }) =>
   new WebSocket(url, { protocols: [...protocols], headers }) as unknown as DeviceSocket;
 
 const randomBytes = (length: number) => new Uint8Array(NodeCrypto.randomBytes(length));
@@ -230,6 +235,68 @@ describe("phone relay transport", () => {
       [LABEL, "not-allowed"],
     ]);
     expect(local.requests.map((request) => request.url)).toEqual(["/first"]);
+  });
+
+  describe("from a browser, which cannot send headers", () => {
+    const opened: Array<WebSocket> = [];
+    // undici's WebSocket called as a browser's is: a URL and subprotocols, no headers.
+    class HeaderlessWebSocket extends WebSocket {
+      constructor(url: string, protocols: Array<string>) {
+        super(url, protocols);
+        opened.push(this);
+      }
+    }
+    const browserRouter = () =>
+      createRelayRouter({
+        load: keychain.load,
+        onPaired: keychain.onPaired,
+        onRefused: (label, reason) => refused.push([label, reason]),
+        connect: browserDeviceSocketFactory(HeaderlessWebSocket as never),
+        randomBytes,
+      });
+    const deviceUpgrades = () =>
+      relay.upgrades.filter((upgrade) => upgrade.url.startsWith("/relay/v1/device"));
+
+    it("reaches the host with its token as a subprotocol, which the relay never echoes", async () => {
+      const logged = vi.spyOn(console, "log");
+      const warned = vi.spyOn(console, "warn");
+      const browser = browserRouter();
+      try {
+        const response = await browser.fetch(fetch)(new URL("echo", relayBaseUrl(route)), {
+          method: "POST",
+          body: "from a browser",
+        });
+        expect(response.status).toBe(201);
+        expect(await response.text()).toBe("from a browser");
+        expect(opened.at(-1)?.protocol).toBe(RELAY_SUBPROTOCOL);
+        expect(deviceUpgrades()).toEqual([
+          { url: `/relay/v1/device?host=${TEST_HOST_ID}`, selected: RELAY_SUBPROTOCOL },
+        ]);
+        const output = JSON.stringify([...logged.mock.calls, ...warned.mock.calls]);
+        expect(output).not.toContain(route.deviceToken);
+      } finally {
+        browser.closeAll();
+        logged.mockRestore();
+        warned.mockRestore();
+      }
+    });
+
+    it("is refused with a bad token, so the app asks to pair again", async () => {
+      const stored = keychain.entries.get(LABEL)!;
+      keychain.entries.set(LABEL, { ...stored, route: { ...route, deviceToken: "not-a-token" } });
+      const browser = browserRouter();
+      try {
+        const response = await browser.fetch(fetch)(new URL("x", relayBaseUrl(route)));
+        expect(response.status).toBe(401);
+        expect(refused).toEqual([[LABEL, "unauthorized"]]);
+        expect(deviceUpgrades().map((upgrade) => upgrade.url)).toEqual([
+          `/relay/v1/device?host=${TEST_HOST_ID}`,
+        ]);
+        expect(local.requests).toEqual([]);
+      } finally {
+        browser.closeAll();
+      }
+    });
   });
 
   it("fails like an unreachable address when the relay is down", async () => {

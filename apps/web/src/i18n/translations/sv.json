@@ -4493,6 +4493,8 @@
       }
     }
   ],
+  "f33126827be30932": "Varken backend eller dess relä svarade. Kontrollera att LibraOS Next körs på den datorn och är ansluten till reläet, och be sedan om en ny parkopplingslänk.",
+  "2a55c4cd5114f059": "Den här sidan använder HTTPS, så webbläsaren blockerar backendens vanliga HTTP-adress. Servera backend över HTTPS, eller anslut datorn till ett relä och parkoppla med en ny länk.",
   "ff5f1c260e87ecde": "Kontrollera att backenden kan nås från den här webbläsaren, stöder CORS för webbaserade klienter och betjänas via HTTPS när den här sidan öppnas via HTTPS.",
   "984c25ffcae69300": "Lägg till backend",
   "08570ee0982df89d": "Parkopplar...",
@@ -14195,6 +14197,7 @@
   "5d18537f82794deb": "Den lokala miljön är inaktiverad.",
   "d5ef094f40aedece": "Terminalinmatning",
   "f7046b10d49caab6": "Terminalens rullningshistorik",
+  "7c4e39de80247cf0": "Det gick inte att spara reläets nycklar i den här webbläsaren.",
   "24de858bbcf05f40": "Bild {number}",
   "368d650afefe9f19": "Den här webbläsaren kan inte rita bilder.",
   "0a6565f87240008e": "Förhandsvisningen är begränsad till presentationer med 1 till 500 bilder.",

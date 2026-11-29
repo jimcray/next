@@ -5,6 +5,7 @@ import type * as NodeNet from "node:net";
 import { Multiplexer } from "@t3tools/relay-session/mux";
 import { RELAY_CLOSE_NOT_ALLOWED } from "@t3tools/relay-session/route";
 import type { KeyPair } from "@t3tools/relay-session/noise";
+import { RELAY_SUBPROTOCOL, relayTokenProtocol } from "@t3tools/relay-session/route";
 import { SecureSession } from "@t3tools/relay-session/session";
 import { WebSocket } from "undici";
 import { WebSocketServer, type WebSocket as WsSocket } from "ws";
@@ -31,7 +32,7 @@ export const connectDevice = (input: {
   new Promise<DeviceConnection>((resolve, reject) => {
     const socket = new WebSocket(
       `${input.relayUrl.replace("http", "ws")}/relay/v1/device?host=${TEST_HOST_ID}`,
-      { headers: { authorization: `Bearer ${input.deviceToken}` } },
+      { protocols: [RELAY_SUBPROTOCOL], headers: { authorization: `Bearer ${input.deviceToken}` } },
     );
     socket.binaryType = "arraybuffer";
     let resolveClosed: (code: number) => void = () => {};
@@ -66,13 +67,28 @@ export const listen = (server: NodeHttp.Server) =>
     server.listen(0, "127.0.0.1", () => resolve((server.address() as NodeNet.AddressInfo).port)),
   );
 
-const bearer = (request: NodeHttp.IncomingMessage) =>
-  request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+const TOKEN_PROTOCOL = relayTokenProtocol("");
+
+/** The request's token: its Authorization header, else its one token subprotocol (browsers). */
+const bearer = (request: NodeHttp.IncomingMessage) => {
+  const header = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  if (header !== "") return header;
+  const offered = (request.headers["sec-websocket-protocol"] ?? "")
+    .split(",")
+    .map((protocol) => protocol.trim())
+    .filter((protocol) => protocol.startsWith(TOKEN_PROTOCOL));
+  return offered.length === 1 ? offered[0]!.slice(TOKEN_PROTOCOL.length) : "";
+};
 
 /** A relay that routes and pipes as the protocol says, and never looks inside messages. */
 export const startTestRelay = async () => {
   const server = NodeHttp.createServer();
-  const wss = new WebSocketServer({ noServer: true });
+  // Selects only the protocol's own subprotocol, never a token one, as the real relay does.
+  const wss = new WebSocketServer({
+    noServer: true,
+    handleProtocols: (offered) => (offered.has(RELAY_SUBPROTOCOL) ? RELAY_SUBPROTOCOL : false),
+  });
+  const upgrades: Array<{ readonly url: string; readonly selected: string }> = [];
   const devices = new Map<string, string>();
   const revoked: Array<string> = [];
   const pending = new Map<string, { device: WsSocket; queued: Array<Buffer> }>();
@@ -117,6 +133,7 @@ export const startTestRelay = async () => {
   server.on("upgrade", (request, socket, head) => {
     const url = new URL(request.url ?? "/", "http://relay");
     wss.handleUpgrade(request, socket, head, (ws) => {
+      upgrades.push({ url: request.url ?? "", selected: ws.protocol });
       if (notAllowed) return ws.close(RELAY_CLOSE_NOT_ALLOWED, "not allowed");
       if (url.pathname === "/relay/v1/host") {
         if (bearer(request) !== TEST_HOST_TOKEN) return ws.close(4401, "bad token");
@@ -160,6 +177,8 @@ export const startTestRelay = async () => {
     url: `http://127.0.0.1:${String(port)}`,
     /** Device ids revoked with DELETE /relay/v1/devices/{id}. */
     revoked,
+    /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */
+    upgrades,
     /** A device token; give `deviceId` to stand in for a relay that kept a revoked device's id. */
     mintDevice: (deviceId = id()) => {
       const deviceToken = `device-token-${deviceId}`;

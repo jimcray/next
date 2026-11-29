@@ -7,6 +7,7 @@ import {
   RELAY_SUBPROTOCOL,
   type RelayRoute,
   relayDeviceEndpoint,
+  relayTokenProtocol,
 } from "./route.ts";
 import { SecureSession, SessionCloseCode } from "./session.ts";
 
@@ -22,12 +23,30 @@ export interface DeviceSocket {
   close(code?: number, reason?: string): void;
 }
 
-/** Opens a WebSocket with these headers; React Native and undici take them, browsers do not. */
+/** The device token, in the two forms a relay takes it; a socket sends one of them. */
+export interface DeviceSocketAuth {
+  /** For sockets that can send headers: React Native and undici. */
+  readonly headers: Readonly<Record<string, string>>;
+  /** For sockets that cannot (browsers): offer it after `protocols`; see relayTokenProtocol. */
+  readonly tokenProtocol: string;
+}
+
+/** Opens a WebSocket to the relay offering `protocols`, with the token in one form of `auth`. */
 export type DeviceSocketFactory = (
   url: string,
   protocols: ReadonlyArray<string>,
-  headers: Readonly<Record<string, string>>,
+  auth: DeviceSocketAuth,
 ) => DeviceSocket;
+
+type BrowserWebSocketConstructor = new (url: string, protocols: Array<string>) => DeviceSocket;
+
+/** Opens relay sockets with a browser's WebSocket, which cannot send headers. */
+export const browserDeviceSocketFactory =
+  (
+    WebSocketConstructor = globalThis.WebSocket as unknown as BrowserWebSocketConstructor,
+  ): DeviceSocketFactory =>
+  (url, protocols, auth) =>
+    new WebSocketConstructor(url, [...protocols, auth.tokenProtocol]);
 
 /**
  * Why a tunnel failed or ended. "unauthorized": the relay refused the device token, or the host
@@ -187,9 +206,17 @@ export const openRelayTunnel = (options: RelayTunnelOptions): Promise<RelayTunne
     let idleSince: number | undefined;
     let pinging = false;
 
-    const socket = options.connect(relayDeviceEndpoint(route), [RELAY_SUBPROTOCOL], {
-      authorization: `Bearer ${route.deviceToken}`,
-    });
+    let socket: DeviceSocket;
+    try {
+      socket = options.connect(relayDeviceEndpoint(route), [RELAY_SUBPROTOCOL], {
+        headers: { authorization: `Bearer ${route.deviceToken}` },
+        tokenProtocol: relayTokenProtocol(route.deviceToken),
+      });
+    } catch {
+      // A browser refuses a token that is not a valid subprotocol name; no relay would take it.
+      reject(new RelayTunnelError("unauthorized", "The relay device token is invalid."));
+      return;
+    }
     socket.binaryType = "arraybuffer";
 
     const finish = (failure: RelayTunnelFailure) => {
