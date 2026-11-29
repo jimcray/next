@@ -169,6 +169,22 @@ the cause. The local run did not measure latency, so there is no local figure to
 is the first thing to look at before production, since it multiplies on every UI action that makes
 several requests in a row.
 
+### Cause found: Nagle on the TLS forwarder
+
+Rerun after the test, on the same gateway through a second port, 18644, whose socat front sets
+`TCP_NODELAY` on both sides (18643 unchanged). Same throwaway host, 20 sequential requests each,
+the host's control connection and the device both on the port under test:
+
+| port                 | through the relay, median (min–max)  | direct on loopback, median |
+| -------------------- | ------------------------------------ | -------------------------- |
+| 18644, `TCP_NODELAY` | 3.6 ms (2.7–29.0, the first request) | 4.2 ms                     |
+| 18643, unchanged     | 91.3 ms (86.1–93.8)                  | 4.2 ms                     |
+
+The relay forwards each message at once and Go sets `TCP_NODELAY` by default; socat does not, so
+Nagle's algorithm meets delayed ACKs on the many small WebSocket writes of a tunnelled request.
+**Any proxy in front of a relay must set `TCP_NODELAY`** (and must not log
+`Sec-WebSocket-Protocol`).
+
 ## 5. No token in logs, captures or this report
 
 Counted with `grep -caE 'cgrh-|cgrd-|libraos-relay\.token\.'` (counts only, never the matches):
@@ -207,5 +223,4 @@ Counted with `grep -caE 'cgrh-|cgrd-|libraos-relay\.token\.'` (counts only, neve
 ## Not covered
 
 - The gateway's own view of the computer as online (needs a signed-in user).
-- The cause of the ~90 ms per relay round trip.
 - Everything in the first run's [What is left](README.md#what-is-left) still applies.
