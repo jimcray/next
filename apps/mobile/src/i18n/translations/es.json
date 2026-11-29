@@ -5432,6 +5432,7 @@
   "ace8fc1c643cf9f6": "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en tu ordenador, en Flujos de trabajo y luego Definiciones.",
   "fc9c3a00cfc18b55": "Todos los tipos",
   "45a94c724845ec1d": "Otras",
+  "79014dbebb49a6fe": "El acceso remoto no está activado en tu cuenta, así que este teléfono no puede llegar a {host} a través del relay. Pide a tu administrador que lo active.",
   "0f8a3c14dddea866": "{host} ya no deja entrar a este teléfono a través del relay. Vuelve a vincularlo con un nuevo enlace de vinculación de {host}.",
   "42a387540c074b89": "Conectado a través del relay",
   "b833aea6cac0fa5f": "Conectado directamente",

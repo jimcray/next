@@ -72,19 +72,29 @@ export function RelaySettings() {
               description={
                 status.relay.online
                   ? gt("The server is connected to the relay; paired devices can reach it.")
-                  : gt(
-                      "The server is not connected to the relay right now. It retries on its own while it runs.",
-                    )
+                  : status.relay.notAllowed
+                    ? gt(
+                        "Remote access isn't turned on for you, so the relay refused this computer. Ask your admin to turn it on in one of your plans; the server tries again on its own.",
+                      )
+                    : gt(
+                        "The server is not connected to the relay right now. It retries on its own while it runs.",
+                      )
               }
               control={
                 <span
                   className={
                     status.relay.online
                       ? "text-sm text-success-foreground"
-                      : "text-sm text-muted-foreground"
+                      : status.relay.notAllowed
+                        ? "text-sm text-destructive"
+                        : "text-sm text-muted-foreground"
                   }
                 >
-                  {status.relay.online ? gt("Connected") : gt("Not connected")}
+                  {status.relay.online
+                    ? gt("Connected")
+                    : status.relay.notAllowed
+                      ? gt("Not allowed")
+                      : gt("Not connected")}
                 </span>
               }
             />

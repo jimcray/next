@@ -1,6 +1,10 @@
 // @effect-diagnostics globalTimers:off globalDate:off globalRandom:off - socket callbacks outside Effect; relayHostLayer.ts owns the lifetime.
 import { Multiplexer } from "@t3tools/relay-session/mux";
-import { relayHostLabel, relayOriginHost } from "@t3tools/relay-session/route";
+import {
+  RELAY_CLOSE_NOT_ALLOWED,
+  relayHostLabel,
+  relayOriginHost,
+} from "@t3tools/relay-session/route";
 import type { KeyPair } from "@t3tools/relay-session/noise";
 import {
   type HandshakeClaims,
@@ -137,11 +141,12 @@ export const startRelayHost = (options: RelayHostOptions): RelayHost => {
 
   // Settings and `relay status` run apart from this socket, so its state is kept on disk.
   let statusWritten = Promise.resolve();
-  const reportStatus = (connected: boolean) => {
+  const reportStatus = (connected: boolean, notAllowed = false) => {
     statusWritten = statusWritten
       .then(() =>
         writeRelayHostStatus(options.stateDir, {
           connected,
+          ...(notAllowed ? { notAllowed } : {}),
           at: new Date(now()).toISOString(),
           pid: process.pid,
         }),
@@ -255,7 +260,8 @@ export const startRelayHost = (options: RelayHostOptions): RelayHost => {
         if (ended) return;
         ended = true;
         clearInterval(poll);
-        if (controlOpen) reportStatus(false);
+        if (code === RELAY_CLOSE_NOT_ALLOWED) reportStatus(false, true);
+        else if (controlOpen) reportStatus(false);
         controlOpen = false;
         control = undefined;
         endControl = undefined;
@@ -318,7 +324,10 @@ export const startRelayHost = (options: RelayHostOptions): RelayHost => {
       if (outcome.opened) delay = backoff.initialMs;
       if (outcome.code === undefined) continue;
       // 4401 and 4403: the token is bad or revoked; retry slowly until the settings change.
-      const wait = outcome.code === 4401 || outcome.code === 4403 ? backoff.maxMs : delay;
+      // 4405: remote access is off for this person; retry slowly, since an admin can turn it on.
+      const refused =
+        outcome.code === 4401 || outcome.code === 4403 || outcome.code === RELAY_CLOSE_NOT_ALLOWED;
+      const wait = refused ? backoff.maxMs : delay;
       log("warn", "Relay connection closed; reconnecting", { code: outcome.code, delayMs: wait });
       await sleep(Math.round(wait * (0.8 + Math.random() * 0.4)));
       delay = Math.min(delay * 2, backoff.maxMs);

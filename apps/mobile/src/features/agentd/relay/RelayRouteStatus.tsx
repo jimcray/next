@@ -29,7 +29,18 @@ export function RelayRouteStatus(props: {
   const relayBaseUrl = relayRoute === undefined ? null : routeHttpBaseUrl(relayRoute);
   const relayLabel = relayBaseUrl === null ? null : relayHostLabelOfUrl(relayBaseUrl);
   if (relayLabel === null) return null;
-  if (refused.has(relayLabel)) {
+  const refusal = refused.get(relayLabel);
+  if (refusal === "not-allowed") {
+    return (
+      <Text className="text-xs text-danger-foreground">
+        {gt(
+          "Remote access isn't turned on for your account, so this phone can't reach {host} through the relay. Ask your admin to turn it on.",
+          { host: props.hostLabel },
+        )}
+      </Text>
+    );
+  }
+  if (refusal === "unauthorized") {
     return (
       <Text className="text-xs text-danger-foreground">
         {gt(

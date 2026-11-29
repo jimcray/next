@@ -5432,6 +5432,7 @@
   "ace8fc1c643cf9f6": "Un workflow réunit agents, code, planifications et questions qui vous sont posées en une seule exécution qui survit aux redémarrages. Écrivez-en un sur votre ordinateur, dans Workflows, puis Définitions.",
   "fc9c3a00cfc18b55": "Tous les types",
   "45a94c724845ec1d": "Autres",
+  "79014dbebb49a6fe": "L’accès à distance n’est pas activé pour votre compte, ce téléphone ne peut donc pas joindre {host} via le relais. Demandez à votre administrateur de l’activer.",
   "0f8a3c14dddea866": "{host} ne laisse plus entrer ce téléphone par le relais. Associe-le à nouveau avec un nouveau lien d’association de {host}.",
   "42a387540c074b89": "Connecté via le relais",
   "b833aea6cac0fa5f": "Connecté directement",

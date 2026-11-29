@@ -30,6 +30,8 @@ export interface RelayOverview {
     readonly hostKey: string;
     /** Whether a running server here has its control socket to the relay open. */
     readonly online: boolean;
+    /** The relay refused that server because the person's plans don't include remote access. */
+    readonly notAllowed: boolean;
   } | null;
   readonly devices: ReadonlyArray<RelayOverviewDevice>;
 }
@@ -42,6 +44,7 @@ export const readRelayOverview = async (stateDir: string): Promise<RelayOverview
     readRelayLastConnected(stateDir),
     readRelayHostStatus(stateDir),
   ]);
+  const running = hostStatus !== null && isProcessAlive(hostStatus.pid);
   return {
     relay:
       config === null
@@ -50,7 +53,8 @@ export const readRelayOverview = async (stateDir: string): Promise<RelayOverview
             relayUrl: config.relayUrl,
             hostId: config.hostId,
             hostKey: toBase64Url((await loadOrCreateHostKey(stateDir)).publicKey),
-            online: hostStatus?.connected === true && isProcessAlive(hostStatus.pid),
+            online: running && hostStatus.connected,
+            notAllowed: running && !hostStatus.connected && hostStatus.notAllowed === true,
           },
     devices: devices.map((device) => ({
       deviceId: device.deviceId,

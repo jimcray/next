@@ -358,6 +358,8 @@ export const forgetRelayConnected = async (stateDir: string, deviceId: string) =
 /** Whether the server's relay host has its control socket open, as it last wrote. */
 export interface RelayHostStatusRecord {
   readonly connected: boolean;
+  /** The relay last closed it because the person's plans don't include remote access. */
+  readonly notAllowed?: boolean;
   readonly at: string;
   readonly pid: number;
 }
@@ -375,7 +377,12 @@ export const readRelayHostStatus = async (
     return typeof value.connected === "boolean" &&
       typeof value.at === "string" &&
       typeof value.pid === "number"
-      ? { connected: value.connected, at: value.at, pid: value.pid }
+      ? {
+          connected: value.connected,
+          ...(value.notAllowed === true ? { notAllowed: true } : {}),
+          at: value.at,
+          pid: value.pid,
+        }
       : null;
   } catch {
     return null;
