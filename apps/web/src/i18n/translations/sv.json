@@ -3793,6 +3793,26 @@
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
+  "fe52cec33306562c": "Cloud Workers are set up.",
+  "31f4af441a6854c9": [
+    "Godkänn i webbläsaren för att slå på Cloud Workers. Kontrollera att sidan visar",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "3d306f61a1b668b6": "Öppna LibraOS igen",
+  "90d23b3eb970f6cd": "Fortsätt i webbläsaren",
+  "cb91c6e544cc9629": "Du är inloggad på LibraOS. Godkänn en gång i webbläsaren så får LibraOS Engine den här enhetens Cloud Workers-nyckel, utan något att kopiera.",
+  "474a37b8cca3dd8f": "Slå på Cloud Workers",
+  "0d620df6c7f9b2ff": "Eller klistra in en kontonyckel som du har skapat själv:",
   "4e9d356a897c8ccf": "To set up Cloud Workers here, LibraOS Engine needs an upgrade. Run this, then reopen this view:",
   "ad4a60d4f1127836": "LibraOS Engine didn’t say where it would send an account key, so none is asked for here.",
   "d4303d9c68fbd944": "This connection can’t set up Cloud Workers.",
@@ -3818,7 +3838,6 @@
   ],
   "204a8f2f6030de66": "Cloud Workers account key",
   "5d5e894500e502ae": "Keep the current key",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "bc22db6a4c001038": [
     "Cloud Workers are set up. Available LibraOS credit: ",
     {
@@ -3964,8 +3983,6 @@
     },
     ". Inget konto än? Du kan skapa ett där."
   ],
-  "3d306f61a1b668b6": "Öppna LibraOS igen",
-  "90d23b3eb970f6cd": "Fortsätt i webbläsaren",
   "e876010ded029674": "Hämta en ny kod",
   "49e8eb3d408b3484": "LibraOS Engine ändrade inte inställningen.",
   "9b41cfc6a42a5187": "Lokala workers samtidigt",

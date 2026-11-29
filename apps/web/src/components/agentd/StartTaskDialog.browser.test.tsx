@@ -38,6 +38,11 @@ const state = vi.hoisted(() => ({
   start: vi.fn(),
   retryStart: vi.fn(),
   configure: vi.fn(),
+  account: null as { email: string; workspace: string } | null,
+  signInStart: vi.fn(),
+  signInWait: vi.fn(),
+  signInCancel: vi.fn(),
+  openSignInPage: vi.fn(),
   cloudRefresh: vi.fn(),
   refresh: vi.fn(),
   branch: "feature/export",
@@ -148,6 +153,14 @@ vi.mock("~/lib/agentdState", async () => {
 });
 vi.mock("~/lib/libraosGatewayState", () => ({
   useLibraosGatewayConnected: () => state.gateway,
+  useLibraosGateway: () => ({ data: { account: state.account } }),
+  useLibraosGatewayCommands: () => ({
+    canChange: true,
+    signInStart: state.signInStart,
+    signInWait: state.signInWait,
+    signInCancel: state.signInCancel,
+  }),
+  openLibraosSignInPage: state.openSignInPage,
   useLibraosCredits: () => ({
     environmentId: null,
     connected: false,
@@ -209,6 +222,10 @@ function setup(
   state.others = [];
   state.defaults = { estimate: null, check: null };
   state.gateway = false;
+  state.account = null;
+  state.signInStart.mockReset();
+  state.signInWait.mockReset();
+  state.signInCancel.mockReset();
   state.primary = null;
   state.os = "unknown";
   state.worker = "opencode";
@@ -1302,6 +1319,85 @@ it("offers no Keep the current key once a replacement key is on its way", async 
   answer(AsyncResult.success({ balanceUsd: 1 }));
   await expect.element(page.getByText(/Cloud Workers are set up/)).toBeVisible();
   expect(cancel).not.toHaveBeenCalled();
+});
+
+const renderSetup = (props: Partial<Parameters<typeof CloudWorkersSetup>[0]> = {}) =>
+  render(
+    <AppAtomRegistryProvider>
+      <CloudWorkersSetup
+        environmentId={thread.environmentId}
+        canConfigure
+        setupUrl="https://cloud-api.libraos.com"
+        {...props}
+      />
+    </AppAtomRegistryProvider>,
+  );
+const turnOn = () => page.getByRole("button", { name: "Turn on Cloud Workers" });
+const cloudSignIn = {
+  purpose: "cloud",
+  userCode: "ABCD-EFGH",
+  verificationUri: "https://console.libraos.com/device",
+  verificationUriComplete: "https://console.libraos.com/device?user_code=ABCD-EFGH",
+  expiresAt: 0,
+};
+
+it("turns Cloud Workers on for a signed-in account with an approval and no key to paste", async () => {
+  setup("feature/export", false);
+  state.account = { email: "jo@example.com", workspace: "Acme" };
+  let approve: (value: unknown) => void = () => {};
+  state.signInStart.mockResolvedValueOnce(AsyncResult.success(cloudSignIn));
+  state.signInWait.mockReturnValueOnce(new Promise((resolve) => (approve = resolve)));
+  const configured = vi.fn();
+  await using _screen = await renderSetup({ onConfigured: configured });
+  // The paste box stays for a key the person made themselves.
+  await expect.element(page.getByLabelText("Cloud Workers account key")).toBeVisible();
+  await turnOn().click();
+  expect(state.signInStart).toHaveBeenCalledWith({
+    environmentId: thread.environmentId,
+    input: { purpose: "cloud" },
+  });
+  await expect.element(page.getByText("ABCD-EFGH")).toBeVisible();
+  await page.getByRole("button", { name: "Continue in browser" }).click();
+  expect(state.openSignInPage).toHaveBeenCalledWith(cloudSignIn.verificationUriComplete);
+  expect(configured).not.toHaveBeenCalled();
+  approve(AsyncResult.success({}));
+  await expect.element(page.getByText("Cloud Workers are set up.")).toBeVisible();
+  expect(configured).toHaveBeenCalledOnce();
+  expect(state.configure).not.toHaveBeenCalled();
+});
+
+it("says why Cloud Workers were not turned on and keeps the paste box", async () => {
+  setup("feature/export", false);
+  state.account = { email: "jo@example.com", workspace: "Acme" };
+  state.signInStart.mockResolvedValueOnce(
+    AsyncResult.failure(Cause.fail(new Error("Cloud Workers already have an account key."))),
+  );
+  await using _screen = await renderSetup();
+  await turnOn().click();
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("Cloud Workers already have an account key.");
+  await expect.element(turnOn()).toBeEnabled();
+  await expect.element(page.getByLabelText("Cloud Workers account key")).toBeVisible();
+  expect(state.signInWait).not.toHaveBeenCalled();
+});
+
+it("offers no Turn on Cloud Workers without a sign-in, for another Job API, or to replace a key", async () => {
+  setup("feature/export", false);
+  {
+    await using _screen = await renderSetup();
+    await expect.element(page.getByLabelText("Cloud Workers account key")).toBeVisible();
+    await expect.element(turnOn()).not.toBeInTheDocument();
+  }
+  state.account = { email: "jo@example.com", workspace: "Acme" };
+  {
+    await using _screen = await renderSetup({ setupUrl: "https://jobs.example.com" });
+    await expect.element(page.getByLabelText("Cloud Workers account key")).toBeVisible();
+    await expect.element(turnOn()).not.toBeInTheDocument();
+  }
+  await using _screen = await renderSetup({ onCancel: () => {} });
+  await expect.element(page.getByLabelText("Cloud Workers account key")).toBeVisible();
+  await expect.element(turnOn()).not.toBeInTheDocument();
 });
 
 it("keeps the Console link and asks for libraos-core upgrade when agentd has no cloud setup", async () => {

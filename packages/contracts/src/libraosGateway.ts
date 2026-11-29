@@ -13,12 +13,18 @@ export const LIBRAOS_DEVICE_CLIENT_ID = "agentd-desktop";
 /** Console's Credits page: where credits are bought when the app cannot start a checkout itself. */
 export const LIBRAOS_CREDITS_URL = `${LIBRAOS_CLOUD_ORIGIN}/credits`;
 
-export const LibraosGatewaySignInPurpose = Schema.Literals(["connect", "revoke"]);
+/** LibraOS's own Job API for Cloud Workers: the only one a signed-in device's cloud key goes to. */
+export const LIBRAOS_JOB_API_URL = "https://cloud-api.libraos.com";
+
+export const LibraosGatewaySignInPurpose = Schema.Literals(["connect", "revoke", "cloud"]);
 export type LibraosGatewaySignInPurpose = typeof LibraosGatewaySignInPurpose.Type;
 
 /** A device sign-in waiting for the person to approve its code in the browser. */
 export const LibraosGatewaySignIn = Schema.Struct({
-  /** connect: make a Gateway key and connect it; revoke: revoke the connected key, then disconnect. */
+  /**
+   * connect: make a Gateway key and connect it; revoke: revoke the connected key, then disconnect;
+   * cloud: give LibraOS Engine this device's Cloud Workers key, for an account already signed in.
+   */
   purpose: LibraosGatewaySignInPurpose,
   userCode: Schema.String,
   verificationUri: Schema.String,
