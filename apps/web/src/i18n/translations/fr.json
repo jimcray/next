@@ -3971,6 +3971,8 @@
   "9b41cfc6a42a5187": "Workers locaux simultanés",
   "0ed3af8010b5b837": "Saisissez un nombre entier de 1 à 64.",
   "68dbb020108c4406": "Suggéré pour les {cpuCount} cœurs de processeur de cette machine : {suggested}.",
+  "1bc349135301c4b9": "Suggéré pour les {performanceCores} cœurs de performance et les {memoryGb} Go de mémoire de cette machine : {suggested}.",
+  "ac3eb2bb75189378": "Suggéré pour les {cpuCount} cœurs de processeur et les {memoryGb} Go de mémoire de cette machine : {suggested}.",
   "cd044bb9c4bcb299": "Utiliser {suggested}",
   "079a0da47fea549a": "Nombre de workers pouvant tourner en même temps sur cette machine.",
   "c1b7649ac731ed07": "Plugins",

@@ -3971,6 +3971,8 @@
   "9b41cfc6a42a5187": "Lokala workers samtidigt",
   "0ed3af8010b5b837": "Ange ett heltal från 1 till 64.",
   "68dbb020108c4406": "Förslag för maskinens {cpuCount} CPU-kärnor: {suggested}.",
+  "1bc349135301c4b9": "Förslag för maskinens {performanceCores} prestandakärnor och {memoryGb} GB minne: {suggested}.",
+  "ac3eb2bb75189378": "Förslag för maskinens {cpuCount} CPU-kärnor och {memoryGb} GB minne: {suggested}.",
   "cd044bb9c4bcb299": "Använd {suggested}",
   "079a0da47fea549a": "Hur många workers som får köras samtidigt på den här maskinen.",
   "c1b7649ac731ed07": "Plugins",

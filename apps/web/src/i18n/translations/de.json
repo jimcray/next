@@ -3972,6 +3972,8 @@
   "9b41cfc6a42a5187": "Lokale Worker gleichzeitig",
   "0ed3af8010b5b837": "Gib eine ganze Zahl von 1 bis 64 ein.",
   "68dbb020108c4406": "Vorschlag für die {cpuCount} CPU-Kerne dieses Rechners: {suggested}.",
+  "1bc349135301c4b9": "Vorschlag für die {performanceCores} Leistungskerne und {memoryGb} GB Arbeitsspeicher dieses Rechners: {suggested}.",
+  "ac3eb2bb75189378": "Vorschlag für die {cpuCount} CPU-Kerne und {memoryGb} GB Arbeitsspeicher dieses Rechners: {suggested}.",
   "cd044bb9c4bcb299": "{suggested} verwenden",
   "079a0da47fea549a": "Wie viele Worker auf diesem Rechner gleichzeitig laufen dürfen.",
   "c1b7649ac731ed07": "Plugins",
