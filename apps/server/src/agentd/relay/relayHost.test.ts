@@ -11,9 +11,10 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { it as effectIt } from "@effect/vitest";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { WebSocketServer } from "ws";
 
+import { readRelayOverview } from "./relayDevices.ts";
 import { startRelayHost, type RelayHost } from "./relayHost.ts";
 import { addRelayToPairingUrl, withRelayRoute } from "./relayPairing.ts";
 import {
@@ -363,6 +364,38 @@ describe("relay host", () => {
       pairingUrl: "http://computer.example:3773/pair#token=one-time",
       viaRelay: false,
     });
+  });
+
+  it("says remote access is off while the relay refuses the person, and connects once it is on", async () => {
+    await writeRelayConfig(stateDir, { relayUrl: relay.url, token: HOST_TOKEN, hostId: HOST_ID });
+    await startHost();
+    relay.setNotAllowed(true);
+    await vi.waitFor(async () =>
+      expect((await readRelayOverview(stateDir)).relay).toMatchObject({
+        online: false,
+        notAllowed: true,
+      }),
+    );
+    const pairing = await addRelayToPairingUrl({
+      stateDir,
+      pairingUrl: "http://computer.example:3773/pair#token=one-time",
+      credential: "one-time",
+      expiresAt: EPOCH + 60_000,
+      label: "phone",
+      now: EPOCH,
+    });
+    expect(pairing.viaRelay).toBe(false);
+    expect(pairing.note).toContain("Remote access isn't turned on for you");
+
+    const reconnected = relay.nextControl();
+    relay.setNotAllowed(false);
+    await reconnected;
+    await vi.waitFor(async () =>
+      expect((await readRelayOverview(stateDir)).relay).toMatchObject({
+        online: true,
+        notAllowed: false,
+      }),
+    );
   });
 
   it("reconnects the control socket after the relay drops it", async () => {

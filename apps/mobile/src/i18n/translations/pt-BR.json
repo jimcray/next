@@ -5432,6 +5432,7 @@
   "ace8fc1c643cf9f6": "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um no seu computador, em Workflows e depois Definições.",
   "fc9c3a00cfc18b55": "Todos os tipos",
   "45a94c724845ec1d": "Outras",
+  "79014dbebb49a6fe": "O acesso remoto não está ativado na sua conta, então este telefone não consegue acessar {host} pelo relay. Peça ao seu administrador para ativá-lo.",
   "0f8a3c14dddea866": "{host} não deixa mais este telefone entrar pelo relay. Pareie de novo com um novo link de pareamento de {host}.",
   "42a387540c074b89": "Conectado pelo relay",
   "b833aea6cac0fa5f": "Conectado diretamente",

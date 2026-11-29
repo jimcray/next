@@ -1,5 +1,5 @@
 import type { DeviceSocket } from "@t3tools/relay-session/device";
-import { createRelayRouter } from "@t3tools/relay-session/deviceRouter";
+import { createRelayRouter, type RelayRefusal } from "@t3tools/relay-session/deviceRouter";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
@@ -14,21 +14,21 @@ type NativeWebSocketConstructor = new (
   options: { readonly headers: Readonly<Record<string, string>> },
 ) => DeviceSocket;
 
-/** Relay host labels whose relay or host refused this phone since it last opened a tunnel there. */
-export const refusedRelayHostsAtom = Atom.make(new Set<string>() as ReadonlySet<string>).pipe(
-  Atom.keepAlive,
-);
+/** Relay host labels whose relay or host refused this phone since it last opened a tunnel there, and why. */
+export const refusedRelayHostsAtom = Atom.make(
+  new Map<string, RelayRefusal>() as ReadonlyMap<string, RelayRefusal>,
+).pipe(Atom.keepAlive);
 
-const setRefused = (label: string, refused: boolean) => {
+const setRefused = (label: string, refusal: RelayRefusal | null) => {
   const current = appAtomRegistry.get(refusedRelayHostsAtom);
-  if (current.has(label) === refused) return;
-  const next = new Set(current);
-  if (refused) next.add(label);
-  else next.delete(label);
+  if ((current.get(label) ?? null) === refusal) return;
+  const next = new Map(current);
+  if (refusal === null) next.delete(label);
+  else next.set(label, refusal);
   appAtomRegistry.set(refusedRelayHostsAtom, next);
 };
 
-export const clearRelayRefusal = (label: string) => setRefused(label, false);
+export const clearRelayRefusal = (label: string) => setRefused(label, null);
 
 // The app runtime loads this module at startup, possibly while the phone is locked, so the
 // keychain and crypto native modules are imported on first use rather than with it.
@@ -37,8 +37,8 @@ const keyStore = () => import("./relayKeyStore");
 export const relayRouter = createRelayRouter({
   load: async (label) => (await keyStore()).loadRelayRoute(label),
   onPaired: async (label) => (await keyStore()).markRelayRoutePaired(label),
-  onOpened: (label) => setRefused(label, false),
-  onRefused: (label) => setRefused(label, true),
+  onOpened: (label) => setRefused(label, null),
+  onRefused: setRefused,
   connect: (url, protocols, headers) =>
     new (globalThis.WebSocket as unknown as NativeWebSocketConstructor)(url, protocols, {
       headers,

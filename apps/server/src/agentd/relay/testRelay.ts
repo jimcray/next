@@ -3,6 +3,7 @@ import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";
 
 import { Multiplexer } from "@t3tools/relay-session/mux";
+import { RELAY_CLOSE_NOT_ALLOWED } from "@t3tools/relay-session/route";
 import type { KeyPair } from "@t3tools/relay-session/noise";
 import { SecureSession } from "@t3tools/relay-session/session";
 import { WebSocket } from "undici";
@@ -77,6 +78,8 @@ export const startTestRelay = async () => {
   const pending = new Map<string, { device: WsSocket; queued: Array<Buffer> }>();
   const controlWaiters: Array<(socket: WsSocket) => void> = [];
   let control: WsSocket | undefined;
+  // The person's plans don't include remote access: every socket closes with 4405.
+  let notAllowed = false;
   let nextId = 0;
   const id = () => `id${String((nextId += 1))}`;
 
@@ -86,6 +89,13 @@ export const startTestRelay = async () => {
       return;
     }
     if (request.method === "POST" && request.url === "/relay/v1/devices") {
+      if (notAllowed) {
+        response.writeHead(403, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({ error: { type: "relay_not_allowed", message: "not turned on" } }),
+        );
+        return;
+      }
       const deviceId = id();
       const deviceToken = `device-token-${deviceId}`;
       devices.set(deviceToken, deviceId);
@@ -107,6 +117,7 @@ export const startTestRelay = async () => {
   server.on("upgrade", (request, socket, head) => {
     const url = new URL(request.url ?? "/", "http://relay");
     wss.handleUpgrade(request, socket, head, (ws) => {
+      if (notAllowed) return ws.close(RELAY_CLOSE_NOT_ALLOWED, "not allowed");
       if (url.pathname === "/relay/v1/host") {
         if (bearer(request) !== TEST_HOST_TOKEN) return ws.close(4401, "bad token");
         control?.close(1000, "replaced");
@@ -154,6 +165,12 @@ export const startTestRelay = async () => {
       const deviceToken = `device-token-${deviceId}`;
       devices.set(deviceToken, deviceId);
       return { deviceId, deviceToken };
+    },
+    /** Turns remote access off (every open socket closes with 4405) or back on. */
+    setNotAllowed: (value: boolean) => {
+      notAllowed = value;
+      if (value)
+        for (const client of wss.clients) client.close(RELAY_CLOSE_NOT_ALLOWED, "not allowed");
     },
     nextControl: () => new Promise<WsSocket>((resolve) => controlWaiters.push(resolve)),
     dropControl: () => control?.terminate(),

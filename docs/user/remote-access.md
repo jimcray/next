@@ -203,6 +203,12 @@ The token and this computer's relay key are kept in its LibraOS Next data
 directory, readable only by your user account. A managed policy that does not
 allow remote clients turns the relay off.
 
+A relay can also leave remote access to your admin. If none of your plans turns
+it on, the relay refuses the computer and its phones: **Settings → Relay** says
+**Not allowed**, pairing links work only over the computer's own address, and a
+phone paired before says to ask your admin. Once your admin turns it on, the
+computer and its phones connect again on their own within a minute.
+
 ### Pair a phone through the relay
 
 While the computer is connected, pairing links from `lnext pair` and from

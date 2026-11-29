@@ -5438,6 +5438,7 @@
   "ace8fc1c643cf9f6": "Ett arbetsflöde knyter ihop agenter, kod, scheman och frågor till dig i en enda körning som överlever omstarter. Skriv ett på din dator, under Arbetsflöden och sedan Definitioner.",
   "fc9c3a00cfc18b55": "Alla typer",
   "45a94c724845ec1d": "Övrigt",
+  "79014dbebb49a6fe": "Fjärråtkomst är inte aktiverad för ditt konto, så den här telefonen kan inte nå {host} via reläet. Be din administratör att aktivera den.",
   "0f8a3c14dddea866": "{host} släpper inte längre in den här telefonen via reläet. Parkoppla den igen med en ny parkopplingslänk från {host}.",
   "42a387540c074b89": "Ansluten via reläet",
   "b833aea6cac0fa5f": "Ansluten direkt",

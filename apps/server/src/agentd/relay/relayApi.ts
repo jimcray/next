@@ -76,6 +76,20 @@ const call = async (
   return response;
 };
 
+export const RELAY_NOT_ALLOWED_MESSAGE =
+  "Remote access isn't turned on for you. Ask your admin to turn it on in one of your plans.";
+
+/** The relay's 403 when the person's plans don't include remote access. */
+const isNotAllowed = async (response: Response) => {
+  if (response.status !== 403) return false;
+  try {
+    const value = (await response.json()) as { error?: { type?: unknown } };
+    return value.error?.type === "relay_not_allowed";
+  } catch {
+    return false;
+  }
+};
+
 /** Mints a device token for the pairing link, tied to this host. */
 export const mintRelayDeviceToken = async (
   config: RelayConfig,
@@ -83,6 +97,9 @@ export const mintRelayDeviceToken = async (
 ): Promise<{ readonly deviceId: string; readonly deviceToken: string }> => {
   const response = await call(config, "POST", "/relay/v1/devices", { label }, MINT_TIMEOUT_MS);
   if (!response.ok) {
+    if (await isNotAllowed(response)) {
+      throw new RelayApiError(RELAY_NOT_ALLOWED_MESSAGE, response.status);
+    }
     throw new RelayApiError(
       `The relay refused a device token (HTTP ${String(response.status)}).`,
       response.status,

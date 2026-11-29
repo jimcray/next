@@ -81,7 +81,7 @@ describe("phone relay transport", () => {
   let route: RelayRoute;
   let keychain: ReturnType<typeof memoryKeychain>;
   let router: ReturnType<typeof createRelayRouter>;
-  const refused: Array<string> = [];
+  const refused: Array<readonly [string, string]> = [];
 
   beforeEach(async () => {
     stateDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "relay-phone-"));
@@ -120,7 +120,7 @@ describe("phone relay transport", () => {
     router = createRelayRouter({
       load: keychain.load,
       onPaired: keychain.onPaired,
-      onRefused: (label) => refused.push(label),
+      onRefused: (label, reason) => refused.push([label, reason]),
       connect,
       // Asynchronous, as the phone's is: it imports its crypto module on first use.
       randomBytes: async (length) => randomBytes(length),
@@ -202,7 +202,7 @@ describe("phone relay transport", () => {
     expect((await relayFetch(new URL("first", relayBaseUrl(route)))).status).toBe(201);
     const [device] = await listRelayDevices(stateDir);
     await removeRelayDevice(stateDir, device!.deviceId);
-    await vi.waitFor(() => expect(refused).toEqual([LABEL]));
+    await vi.waitFor(() => expect(refused).toEqual([[LABEL, "unauthorized"]]));
 
     const response = await relayFetch(new URL("again", relayBaseUrl(route)));
     expect(response.status).toBe(401);
@@ -215,7 +215,21 @@ describe("phone relay transport", () => {
     keychain.entries.set(LABEL, { ...stored, route: { ...route, deviceToken: "revoked" } });
     const response = await router.fetch(fetch)(new URL("x", relayBaseUrl(route)));
     expect(response.status).toBe(401);
-    expect(refused).toEqual([LABEL]);
+    expect(refused).toEqual([[LABEL, "unauthorized"]]);
+  });
+
+  it("fails like an unreachable address, not a refused sign-in, when remote access is off for the person", async () => {
+    const relayFetch = router.fetch(fetch);
+    expect((await relayFetch(new URL("first", relayBaseUrl(route)))).status).toBe(201);
+    relay.setNotAllowed(true);
+    await vi.waitFor(() => expect(refused).toEqual([[LABEL, "not-allowed"]]));
+
+    await expect(relayFetch(new URL("again", relayBaseUrl(route)))).rejects.toThrow(TypeError);
+    expect(refused).toEqual([
+      [LABEL, "not-allowed"],
+      [LABEL, "not-allowed"],
+    ]);
+    expect(local.requests.map((request) => request.url)).toEqual(["/first"]);
   });
 
   it("fails like an unreachable address when the relay is down", async () => {
