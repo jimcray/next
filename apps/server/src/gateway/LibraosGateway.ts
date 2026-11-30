@@ -1,6 +1,7 @@
 import {
   LIBRAOS_CLOUD_ORIGIN,
   LIBRAOS_DEVICE_CLIENT_ID,
+  LIBRAOS_JOB_API_URL,
   LibraosGatewayError,
   type LibraosGatewayAgentdSetup,
   type LibraosGatewayCheckout,
@@ -12,6 +13,7 @@ import {
   type LibraosGatewayStatus,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -63,10 +65,12 @@ import {
   cloudRefusal,
   DEVICE_GRANT_TYPE,
   gatewayKeyName,
+  parseCloudKey,
   parseDeviceCode,
   parseGatewayKey,
   parseStoredAccount,
   readTokenAnswer,
+  sameJobApi,
   serializeStoredAccount,
   SLOW_DOWN_SECONDS,
   type DeviceCode,
@@ -91,8 +95,10 @@ export class LibraosGateway extends Context.Service<
     /** Gives the Gateway agents still named as before 0.5.1 the shorter name, once; runs at start. */
     readonly shortenNames: Effect.Effect<void>;
     /**
-     * Starts a LibraOS device sign-in: connect makes a Gateway key and connects it; revoke revokes
-     * the connected key in LibraOS, then disconnects. The session token never leaves the flow.
+     * Starts a LibraOS device sign-in: connect makes a Gateway key and connects it, and gives
+     * LibraOS Engine the device's Cloud Workers key where none is set up; revoke revokes the
+     * connected key in LibraOS, then disconnects; cloud gives a signed-in account that Cloud
+     * Workers key alone. The session token never leaves the flow.
      */
     readonly signInStart: (
       purpose: LibraosGatewaySignInPurpose,
@@ -142,6 +148,10 @@ class KeyFileError extends Schema.TaggedError<KeyFileError>()("KeyFileError", {
 }) {}
 
 const fail = (message: string) => new LibraosGatewayError({ message });
+const causeText = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.squash(cause);
+  return error instanceof Error ? error.message : String(error);
+};
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
@@ -233,6 +243,73 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if (answer.status < 200 || answer.status >= 300) {
       return yield* fail(cloudRefusal(answer.status, answer.body, "revoke the key"));
     }
+  });
+
+  // Where a cloud key from Console may go: LibraOS's own Job API, on an agentd that installs keys
+  // and holds none. A key the person installed, or one for another Job API, is never replaced.
+  const cloudKeyDestination = Effect.gen(function* () {
+    const setup = yield* bridge
+      .cloudSetup({ cwd: null, includeBalance: true })
+      .pipe(Effect.mapError((error) => fail(error.message)));
+    if (!setup.supported || setup.unreachable === true || setup.canConfigure !== true) {
+      return yield* fail("This LibraOS Engine can't set up Cloud Workers. Update LibraOS Engine.");
+    }
+    const url = setup.setupUrl ?? "";
+    if (!sameJobApi(url, LIBRAOS_JOB_API_URL)) {
+      return yield* fail(
+        "LibraOS Engine is set up for another Job API. Get its account key from whoever runs it.",
+      );
+    }
+    if (setup.problem !== "setup") {
+      return yield* fail("Cloud Workers already have an account key on this machine.");
+    }
+    return url;
+  });
+
+  const revokeCloudKey = (token: string, keyId: string) =>
+    cloudCall(
+      HttpClientRequest.make("DELETE")(
+        `${LIBRAOS_CLOUD_ORIGIN}/v1/cloud-keys/${encodeURIComponent(keyId)}`,
+      ).pipe(HttpClientRequest.acceptJson),
+      token,
+    ).pipe(Effect.ignore);
+
+  // Console makes this device's Cloud Workers key and agentd installs it from stdin: the key is
+  // kept nowhere here. One that could not be installed is revoked again.
+  const turnOnCloudWorkers = Effect.fn("LibraosGateway.turnOnCloudWorkers")(function* (
+    token: string,
+  ) {
+    const url = yield* cloudKeyDestination;
+    const request = HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}/v1/cloud-keys`).pipe(
+      HttpClientRequest.acceptJson,
+      HttpClientRequest.bodyJsonUnsafe({ device_name: hostname }),
+    );
+    const answer = yield* cloudCall(request, token);
+    // 404: a Console from before it made cloud keys; 501: one with Cloud Workers off.
+    if (answer.status === 404 || answer.status === 501) {
+      return yield* fail(
+        "LibraOS can't make a Cloud Workers key for this device yet. Create one in LibraOS Console and paste it.",
+      );
+    }
+    if (answer.status < 200 || answer.status >= 300) {
+      return yield* fail(cloudRefusal(answer.status, answer.body, "create a Cloud Workers key"));
+    }
+    const created = parseCloudKey(answer.body);
+    if (created === null) {
+      return yield* fail("LibraOS answered with an unreadable Cloud Workers key.");
+    }
+    yield* Effect.gen(function* () {
+      if (!sameJobApi(created.url, url)) {
+        return yield* fail("LibraOS made the key for another Job API than LibraOS Engine uses.");
+      }
+      yield* bridge.cloudConfigure({ key: created.key, url });
+    }).pipe(
+      Effect.catchCause((cause) =>
+        revokeCloudKey(token, created.id).pipe(
+          Effect.andThen(Effect.fail(fail(causeText(cause).split(created.key).join("[redacted]")))),
+        ),
+      ),
+    );
   });
 
   const listModels = Effect.fn("LibraosGateway.listModels")(function* (key: string) {
@@ -628,7 +705,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }
     const created = parseGatewayKey(answer.body);
     if (created === null) return yield* fail("LibraOS answered with an unreadable Gateway key.");
-    return yield* connectKey(created.key, { keyId: created.id, ...account }).pipe(
+    const connected = yield* connectKey(created.key, { keyId: created.id, ...account }).pipe(
       Effect.tapError(() =>
         revokeInCloud(token, created.id).pipe(
           Effect.ignore,
@@ -636,6 +713,15 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         ),
       ),
     );
+    // The sign-in stands whatever this answers: without the key, Cloud Workers ask for one.
+    yield* turnOnCloudWorkers(token).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logInfo("LibraOS Gateway: sign-in did not set up Cloud Workers", {
+          reason: causeText(cause),
+        }),
+      ),
+    );
+    return connected;
   });
 
   const revokeWithToken = Effect.fn("LibraosGateway.revokeWithToken")(function* (token: string) {
@@ -670,6 +756,13 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if (purpose === "revoke" && (!connected || (yield* readAccount) === null)) {
       return yield* fail("This key was not made by signing in, so there is nothing to revoke.");
     }
+    if (purpose === "cloud") {
+      if (!connected || (yield* readAccount) === null) {
+        return yield* fail("Sign in to LibraOS first.");
+      }
+      // Before the browser opens: nobody approves a code for a key that would not be installed.
+      yield* cloudKeyDestination;
+    }
     yield* Ref.set(notice, null);
     const answer = yield* cloudCall(
       cloudForm("/v1/device/code", { client_id: LIBRAOS_DEVICE_CLIENT_ID }),
@@ -691,7 +784,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     const cancelled =
       purpose === "connect"
         ? "Sign-in cancelled. Nothing was connected."
-        : "Cancelled. The key is still connected.";
+        : purpose === "cloud"
+          ? "Cancelled. Cloud Workers were not set up."
+          : "Cancelled. The key is still connected.";
 
     // The wait's answer is the status once this sign-in is no longer pending.
     const settle = (outcome: Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>) =>
@@ -706,10 +801,16 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         Effect.uninterruptible,
       );
     const afterToken = (token: string, account: { email: string; workspace: string }) =>
-      settle(purpose === "connect" ? connectWithToken(token, account) : revokeWithToken(token));
-    const ended = (message: string) =>
       settle(
         purpose === "connect"
+          ? connectWithToken(token, account)
+          : purpose === "cloud"
+            ? turnOnCloudWorkers(token).pipe(Effect.andThen(status))
+            : revokeWithToken(token),
+      );
+    const ended = (message: string) =>
+      settle(
+        purpose !== "revoke"
           ? Effect.fail(fail(message))
           : // Revoking could not happen: still disconnect here, and say so.
             removeLocal(

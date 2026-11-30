@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { AgentdCommandError, type AgentdCloudSetup } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Effect from "effect/Effect";
@@ -7,6 +8,7 @@ import * as Fiber from "effect/Fiber";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
@@ -41,6 +43,18 @@ const GATEWAY_INSTANCES = ["libraosClaude", "libraosCodex", "libraosOpencode", "
 
 const SIGNED_IN_KEY = "lk_signed_in_key_0123456789";
 const SESSION_TOKEN = "session-token-not-to-keep";
+const CLOUD_KEY = "ak_cloud_key_never_to_be_seen";
+const JOB_API = "https://cloud-api.libraos.com";
+const cloudKeyMade = {
+  status: 201,
+  body: {
+    id: "ck_1",
+    key: CLOUD_KEY,
+    hint: "ak_…seen",
+    name: "LibraOS Next on testhost",
+    url: JOB_API,
+  },
+};
 
 interface CloudRequest {
   readonly method: string;
@@ -78,8 +92,18 @@ function setup(
     /** What Console answers GET /v1/plans and POST /v1/plans/checkout; 404 when absent. */
     readonly plans?: { readonly status: number; readonly body: unknown };
     readonly planCheckout?: { readonly status: number; readonly body: unknown };
+    /** What Console answers POST /v1/cloud-keys; 404, as a Console without the endpoint, when absent. */
+    readonly cloudKey?: { readonly status: number; readonly body: unknown };
+    /** What agentd says of Cloud Workers; by default LibraOS's Job API with no key set up. */
+    readonly cloudSetup?: Partial<AgentdCloudSetup>;
+    /** agentd's reason for refusing the key it is given; it installs it when absent. */
+    readonly installFails?: (key: string) => string;
   } = {},
 ) {
+  const installs: Array<{ readonly key: string; readonly url: string }> = [];
+  // What Console answers POST /v1/cloud-keys now: a test may change it between sign-ins.
+  const cloudKeys = { answer: options.cloudKey };
+  const logs: string[] = [];
   // What Console says of the key now: served, revoked, or the Gateway is down.
   const gatewayState = { now: "served" as "served" | "revoked" | "down" };
   const served: Array<{ readonly id: string }> = [
@@ -138,6 +162,12 @@ function setup(
     if (url.pathname === "/v1/gateway-keys/key_1" && method === "DELETE") {
       return new Response(null, { status: 204 });
     }
+    if (url.pathname === "/v1/cloud-keys" && method === "POST" && cloudKeys.answer) {
+      return Response.json(cloudKeys.answer.body, { status: cloudKeys.answer.status });
+    }
+    if (url.pathname === "/v1/cloud-keys/ck_1" && method === "DELETE") {
+      return new Response(null, { status: 204 });
+    }
     const billing =
       url.pathname === "/v1/credits" && method === "GET"
         ? options.credits
@@ -192,7 +222,36 @@ function setup(
         Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore),
         Layer.succeed(ProcessRunner.ProcessRunner, runner),
         Layer.succeed(HttpClient.HttpClient, http),
-        Layer.mock(AgentdBridge)({ binary: Effect.succeed("agentd") }),
+        Layer.mock(AgentdBridge)({
+          binary: Effect.succeed("agentd"),
+          cloudSetup: () =>
+            Effect.succeed({
+              supported: true,
+              canConfigure: true,
+              setupUrl: JOB_API,
+              project: null,
+              balanceUsd: null,
+              balanceText: null,
+              defaultBudget: null,
+              problem: "setup",
+              ...options.cloudSetup,
+            }),
+          cloudConfigure: (input) => {
+            installs.push(input);
+            return options.installFails
+              ? Effect.fail(
+                  new AgentdCommandError({
+                    message: options.installFails(input.key),
+                    notSetUp: false,
+                  }),
+                )
+              : Effect.succeed({ balanceUsd: 5 });
+          },
+        }),
+        Logger.layer(
+          [Logger.make((entry) => void logs.push(JSON.stringify([entry.message, entry.cause])))],
+          { mergeWithExisting: false },
+        ),
         Layer.succeed(CommandAvailability, (command: string) =>
           Effect.succeed(options.found?.includes(command) ?? false),
         ),
@@ -209,7 +268,7 @@ function setup(
     ),
     Layer.provideMerge(NodeServices.layer),
   );
-  return { gatewayState, served, secrets, runs, cloud, layer };
+  return { gatewayState, served, secrets, runs, cloud, cloudKeys, installs, logs, layer };
 }
 
 it.effect("a refused key shows the Gateway's message and keeps nothing", () => {
@@ -766,6 +825,190 @@ it.effect("a key the Gateway refuses after sign-in is revoked again in LibraOS",
     assert.strictEqual(secrets.size, 0);
   }).pipe(Effect.provide(layer));
 });
+
+const signIn = (purpose: "connect" | "cloud" = "connect") =>
+  Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    yield* gateway.signInStart(purpose);
+    const wait = yield* Effect.forkChild(gateway.signInWait);
+    yield* TestClock.adjust("5 seconds");
+    return yield* Effect.exit(Fiber.join(wait));
+  });
+
+it.effect("sign-in gets the device's cloud key from Console and has agentd install it", () => {
+  const { secrets, cloud, installs, logs, layer } = setup({ cloudKey: cloudKeyMade });
+  return Effect.gen(function* () {
+    const exit = yield* signIn();
+    assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
+    const create = cloud.find((r) => r.url === "/v1/cloud-keys");
+    assert.strictEqual(create?.authorization, `Bearer ${SESSION_TOKEN}`);
+    assert.deepStrictEqual(JSON.parse(create?.body ?? ""), { device_name: "testhost" });
+    assert.deepStrictEqual(installs, [{ key: CLOUD_KEY, url: JOB_API }]);
+    assert.isUndefined(cloud.find((r) => r.method === "DELETE"));
+    // agentd alone keeps the key: no secret, status or log line here holds it.
+    for (const value of secrets.values()) {
+      assert.notInclude(new TextDecoder().decode(value), CLOUD_KEY);
+    }
+    assert.notInclude(JSON.stringify(exit), CLOUD_KEY);
+    assert.notInclude(logs.join("\n"), CLOUD_KEY);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("sign-in asks Console for no cloud key where it would not be installed", () =>
+  Effect.gen(function* () {
+    const cases: ReadonlyArray<Partial<AgentdCloudSetup>> = [
+      // A key is set up already, whoever installed it.
+      { problem: null, balanceUsd: 3 },
+      { problem: "credit" },
+      // Another Job API, or one agentd did not name.
+      { setupUrl: "https://jobs.example.com" },
+      { setupUrl: "https://cloud-api.libraos.com.example.com" },
+      { setupUrl: null },
+      // An agentd without cloud setup, without Cloud Workers, or not answering.
+      { canConfigure: false },
+      { supported: false },
+      { unreachable: true },
+    ];
+    for (const cloudSetup of cases) {
+      const { cloud, installs, layer } = setup({ cloudKey: cloudKeyMade, cloudSetup });
+      yield* Effect.gen(function* () {
+        const exit = yield* signIn();
+        assert.isTrue(Exit.isSuccess(exit) && exit.value.connected, JSON.stringify(cloudSetup));
+        assert.isUndefined(cloud.find((r) => r.url.startsWith("/v1/cloud-keys")));
+        assert.deepStrictEqual(installs, []);
+      }).pipe(Effect.provide(layer));
+    }
+  }),
+);
+
+it.effect("a Console that makes no cloud key leaves the sign-in as it was", () =>
+  Effect.gen(function* () {
+    const refusals = [
+      undefined,
+      { status: 501, body: { error: { code: "cloud_keys_disabled", message: "off" } } },
+      { status: 403, body: { error: { code: "access_revoked", message: "revoked" } } },
+      { status: 401, body: { error: { code: "sign_in_again", message: "sign in again" } } },
+      { status: 429, body: { error: { code: "rate_limited", message: "slow down" } } },
+      { status: 201, body: { id: "ck_1" } },
+    ];
+    for (const cloudKey of refusals) {
+      const { secrets, cloud, installs, layer } = setup(cloudKey ? { cloudKey } : {});
+      yield* Effect.gen(function* () {
+        const exit = yield* signIn();
+        assert.isTrue(Exit.isSuccess(exit) && exit.value.connected, JSON.stringify(cloudKey));
+        assert.strictEqual(cloud.filter((r) => r.url === "/v1/cloud-keys").length, 1);
+        assert.deepStrictEqual(installs, []);
+        assert.isTrue(secrets.has("libraos-gateway-key"));
+        assert.isUndefined(cloud.find((r) => r.method === "DELETE"));
+      }).pipe(Effect.provide(layer));
+    }
+  }),
+);
+
+it.effect("a cloud key agentd does not install is revoked, and the sign-in stands", () => {
+  const { cloud, installs, logs, layer } = setup({
+    cloudKey: cloudKeyMade,
+    installFails: (key) => `the Job API refused the account key ${key} (HTTP 401).`,
+  });
+  return Effect.gen(function* () {
+    const exit = yield* signIn();
+    assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
+    assert.strictEqual(installs.length, 1);
+    const revoke = cloud.find((r) => r.method === "DELETE");
+    assert.strictEqual(revoke?.url, "/v1/cloud-keys/ck_1");
+    assert.strictEqual(revoke?.authorization, `Bearer ${SESSION_TOKEN}`);
+    assert.include(logs.join("\n"), "the Job API refused the account key [redacted]");
+    assert.notInclude(logs.join("\n"), CLOUD_KEY);
+    assert.notInclude(JSON.stringify(exit), CLOUD_KEY);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a cloud key Console made for another Job API goes to no one and is revoked", () => {
+  const { cloud, installs, logs, layer } = setup({
+    cloudKey: { status: 201, body: { ...cloudKeyMade.body, url: "https://jobs.example.com" } },
+  });
+  return Effect.gen(function* () {
+    const exit = yield* signIn();
+    assert.isTrue(Exit.isSuccess(exit) && exit.value.connected);
+    assert.deepStrictEqual(installs, []);
+    assert.strictEqual(cloud.find((r) => r.method === "DELETE")?.url, "/v1/cloud-keys/ck_1");
+    assert.notInclude(logs.join("\n"), CLOUD_KEY);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a signed-in account turns Cloud Workers on with one more approval", () => {
+  const { secrets, cloud, cloudKeys, installs, logs, layer } = setup();
+  return Effect.gen(function* () {
+    const gateway = yield* LibraosGateway.LibraosGateway;
+    // Not signed in: there is no account to make the key for.
+    assert.include(failureText(yield* Effect.exit(gateway.signInStart("cloud"))), "Sign in");
+    // Signed in to a Console that made no cloud keys yet.
+    assert.isTrue(Exit.isSuccess(yield* signIn()));
+    assert.deepStrictEqual(installs, []);
+    const key = secrets.get("libraos-gateway-key");
+
+    // That Console still has none: the reason is shown, and nothing else changes.
+    const refused = yield* signIn("cloud");
+    assert.include(failureText(refused), "Create one in LibraOS Console and paste it.");
+    assert.isNull((yield* gateway.status).signIn);
+    assert.strictEqual(secrets.get("libraos-gateway-key"), key);
+
+    // Once Console makes them, the approval alone installs the key; the model key is untouched.
+    cloudKeys.answer = cloudKeyMade;
+    const turnedOn = yield* signIn("cloud");
+    assert.isTrue(Exit.isSuccess(turnedOn) && turnedOn.value.connected);
+    assert.deepStrictEqual(installs, [{ key: CLOUD_KEY, url: JOB_API }]);
+    assert.strictEqual(cloud.filter((r) => r.url === "/v1/gateway-keys").length, 1);
+    assert.strictEqual(
+      cloud.findLast((r) => r.url === "/v1/cloud-keys")?.authorization,
+      `Bearer ${SESSION_TOKEN}`,
+    );
+    assert.isUndefined(cloud.find((r) => r.method === "DELETE"));
+    assert.strictEqual(secrets.get("libraos-gateway-key"), key);
+    for (const value of secrets.values()) {
+      assert.notInclude(new TextDecoder().decode(value), CLOUD_KEY);
+    }
+    assert.notInclude(JSON.stringify(turnedOn), CLOUD_KEY);
+    assert.notInclude(logs.join("\n"), CLOUD_KEY);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("turning Cloud Workers on installs the key, or says why not without showing it", () =>
+  Effect.gen(function* () {
+    const made = setup({ cloudKey: cloudKeyMade });
+    yield* Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      yield* gateway.connect(GOOD_KEY);
+      // A pasted model key is no sign-in.
+      assert.include(failureText(yield* Effect.exit(gateway.signInStart("cloud"))), "Sign in");
+    }).pipe(Effect.provide(made.layer));
+
+    const later = setup({ cloudKey: cloudKeyMade, cloudSetup: { canConfigure: false } });
+    yield* Effect.gen(function* () {
+      assert.isTrue(Exit.isSuccess(yield* signIn()));
+      // Refused before any code is asked for: no browser opens for a key agentd would not take.
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const codes = later.cloud.filter((r) => r.url === "/v1/device/code").length;
+      const exit = yield* Effect.exit(gateway.signInStart("cloud"));
+      assert.include(failureText(exit), "Update LibraOS Engine");
+      assert.strictEqual(later.cloud.filter((r) => r.url === "/v1/device/code").length, codes);
+    }).pipe(Effect.provide(later.layer));
+
+    const failing = setup({
+      cloudKey: cloudKeyMade,
+      installFails: (key) => `could not verify ${key}`,
+    });
+    yield* Effect.gen(function* () {
+      // The sign-in's own attempt fails and revokes its key; the button's attempt says why.
+      assert.isTrue(Exit.isSuccess(yield* signIn()));
+      const exit = yield* signIn("cloud");
+      assert.include(failureText(exit), "could not verify [redacted]");
+      assert.notInclude(failureText(exit), CLOUD_KEY);
+      assert.strictEqual(failing.cloud.filter((r) => r.method === "DELETE").length, 2);
+      assert.isTrue((yield* (yield* LibraosGateway.LibraosGateway).status).connected);
+    }).pipe(Effect.provide(failing.layer));
+  }),
+);
 
 const creditsBody = {
   available_usd: 12.34,

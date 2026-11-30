@@ -3793,6 +3793,26 @@
   "159e6e46e277ba9c": "LibraOS Engine 无法设置 Cloud Workers。",
   "1cdcb8450d2249b5": "在 LibraOS Console 中打开 Cloud Workers 设置",
   "1b459a8c87861ade": "在 LibraOS Console 中创建 key",
+  "fe52cec33306562c": "Cloud Workers 已设置好。",
+  "31f4af441a6854c9": [
+    "请在浏览器中批准以开启 Cloud Workers。请确认页面显示",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "。"
+  ],
+  "3d306f61a1b668b6": "再次打开 LibraOS",
+  "90d23b3eb970f6cd": "在浏览器中继续",
+  "cb91c6e544cc9629": "你已登录 LibraOS。在浏览器中批准一次，LibraOS Engine 就会获得此设备的 Cloud Workers 密钥，无需复制任何内容。",
+  "474a37b8cca3dd8f": "开启 Cloud Workers",
+  "0d620df6c7f9b2ff": "或者粘贴你自己创建的账户密钥：",
   "4e9d356a897c8ccf": "要在这里设置 Cloud Workers，需要先升级 LibraOS Engine。运行下面的命令，然后重新打开此页面：",
   "ad4a60d4f1127836": "LibraOS Engine 没有说明会把账户密钥发送到哪里，因此这里不会要求输入密钥。",
   "d4303d9c68fbd944": "这个连接无法设置 Cloud Workers。",
@@ -3818,7 +3838,6 @@
   ],
   "204a8f2f6030de66": "Cloud Workers 账号 key",
   "5d5e894500e502ae": "保留当前 key",
-  "fe52cec33306562c": "Cloud Workers 已设置好。",
   "bc22db6a4c001038": [
     "Cloud Workers 已设置好。可用 LibraOS 额度：",
     {
@@ -3967,8 +3986,6 @@
     },
     "。还没有账号？可以在那里创建。"
   ],
-  "3d306f61a1b668b6": "再次打开 LibraOS",
-  "90d23b3eb970f6cd": "在浏览器中继续",
   "e876010ded029674": "获取新验证码",
   "49e8eb3d408b3484": "LibraOS Engine 没有更改该设置。",
   "9b41cfc6a42a5187": "同时运行的本地 Worker",
