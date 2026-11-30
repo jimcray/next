@@ -2185,9 +2185,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
   const readMcpSession = (threadId: ThreadId | null) =>
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
   const readPluginMcpServers = (threadId: ThreadId | null) =>
-    readMcpSession(threadId).pipe(
-      Effect.flatMap((session) => session?.pluginMcpServers ?? Effect.succeed({})),
-    );
+    readMcpSession(threadId).pipe(Effect.flatMap(McpProviderSession.launchMcpServers));
   const readPluginSkills = (threadId: ThreadId | null) =>
     readMcpSession(threadId).pipe(
       Effect.flatMap((session) => session?.pluginSkills ?? Effect.undefined),

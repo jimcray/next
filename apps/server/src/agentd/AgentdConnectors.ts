@@ -47,6 +47,7 @@ import {
 import { type CodexConfigApi, makeCodexConnectors } from "./agentConfigs/codexConnectors.ts";
 import { makeConfigFiles } from "./agentConfigs/configFileWrite.ts";
 import * as AgentdPlugins from "./AgentdPlugins.ts";
+import * as GatewayMcp from "./GatewayMcp.ts";
 import { projectFolder, resolveClaudeConfigFile, trustKey } from "./claudeTrust.ts";
 
 /** The agents' own connectors (MCP servers), read from and written to each agent's configuration. */
@@ -117,6 +118,26 @@ const pluginRow = (connector: AgentdPlugins.PluginConnector): AgentdConnector =>
   };
 };
 
+/** A connected gateway's server as a row of every agent that receives it; one switch for all of them. */
+const gatewayRow = (
+  connector: GatewayMcp.GatewayMcpConnector,
+  projectId: ProjectId | undefined,
+): AgentdConnector => ({
+  name: connector.name,
+  transport: "http",
+  url: connector.url,
+  envNames: [],
+  headerNames: connector.hasKey ? ["Authorization"] : [],
+  scope: "gateway",
+  gateway: connector.gateway,
+  enabled: connector.enabled,
+  toggle: projectId === undefined ? "user" : "project",
+  removable: false,
+});
+
+// The agents whose threads get a gateway's server (ProviderSessionManager's gatewayMcpServers).
+const GATEWAY_MCP_DRIVERS = new Set(["claudeAgent", "codex", "opencode"]);
+
 const make = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -125,6 +146,7 @@ const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const projects = yield* ProjectStore.ProjectStoreV2;
   const plugins = yield* AgentdPlugins.AgentdPluginsService;
+  const gatewayMcp = yield* Effect.serviceOption(GatewayMcp.GatewayMcpService);
   const platform = yield* HostProcess.Platform;
   const home = yield* HostProcess.HomeDirectory;
   const hostEnvironment = yield* HostProcess.Environment;
@@ -279,9 +301,14 @@ const make = Effect.gen(function* () {
     instance: Instance,
     project: ClaudeProject | null,
     pluginConnectors: ReadonlyArray<AgentdPlugins.PluginConnector>,
+    gatewayRows: ReadonlyArray<AgentdConnector>,
   ): Effect.Effect<AgentdCustomizeAgentConnectors> => {
-    const forAgent = (claudeOnlyToo: boolean) =>
-      pluginConnectors.filter((connector) => claudeOnlyToo || !connector.claudeOnly).map(pluginRow);
+    const forAgent = (claudeOnlyToo: boolean) => [
+      ...pluginConnectors
+        .filter((connector) => claudeOnlyToo || !connector.claudeOnly)
+        .map(pluginRow),
+      ...gatewayRows,
+    ];
     switch (instance.kind) {
       case "claude":
         return claude.list(instance.claude, project).pipe(
@@ -315,7 +342,7 @@ const make = Effect.gen(function* () {
           instanceId: instance.id,
           supported: false,
           reason: `This app can’t read or change ${instance.driver} connectors yet; only Claude Code’s and Codex’s.`,
-          connectors: [],
+          connectors: GATEWAY_MCP_DRIVERS.has(instance.driver) ? gatewayRows : [],
         });
     }
   };
@@ -324,9 +351,14 @@ const make = Effect.gen(function* () {
     const project = yield* projectOf(input.projectId);
     const pluginConnectors =
       input.projectId === undefined ? [] : yield* plugins.connectors(input.projectId);
+    const gatewayRows = Option.isNone(gatewayMcp)
+      ? []
+      : (yield* gatewayMcp.value.connectors(input.projectId)).map((connector) =>
+          gatewayRow(connector, input.projectId),
+        );
     const agents = yield* Effect.forEach(
       yield* instances(),
-      (instance) => listInstance(instance, project, pluginConnectors),
+      (instance) => listInstance(instance, project, pluginConnectors, gatewayRows),
       { concurrency: "unbounded" },
     );
     return { agents } satisfies AgentdConnectors;
@@ -345,7 +377,11 @@ const make = Effect.gen(function* () {
   const notHere = (scope: AgentdConnectorRef["scope"]) =>
     scope === "agentdPlugin"
       ? Effect.fail(refuse("locked", "It comes with a plugin; change it on the Plugins pane."))
-      : Effect.void;
+      : scope === "gateway"
+        ? Effect.fail(
+            refuse("locked", "It comes with a gateway; remove the gateway under Providers."),
+          )
+        : Effect.void;
   const unsupported = (instance: Instance) =>
     instance.kind === "other"
       ? Effect.fail(
@@ -358,6 +394,15 @@ const make = Effect.gen(function* () {
   const setEnabled = Effect.fn("AgentdConnectors.setEnabled")(function* (
     input: AgentdConnectorSetEnabledInput,
   ) {
+    if (input.scope === "gateway") {
+      if (Option.isNone(gatewayMcp)) {
+        return yield* refuse("notFound", `There’s no gateway connector named ${input.name}.`);
+      }
+      yield* gatewayMcp.value
+        .setEnabled({ name: input.name, enabled: input.enabled, projectId: input.projectId })
+        .pipe(Effect.mapError((error) => refuse("notFound", error.message)));
+      return yield* list(input.projectId === undefined ? {} : { projectId: input.projectId });
+    }
     yield* notHere(input.scope);
     const instance = yield* instanceOf(input.instanceId);
     yield* unsupported(instance);

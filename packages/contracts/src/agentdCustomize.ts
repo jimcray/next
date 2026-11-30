@@ -20,6 +20,8 @@ export const AgentdConnectorScope = Schema.Literals([
   "agentdPlugin",
   /** An administrator's managed configuration. */
   "managed",
+  /** A connected gateway's server, given to every thread unless switched off here. */
+  "gateway",
 ]);
 export type AgentdConnectorScope = typeof AgentdConnectorScope.Type;
 
@@ -41,6 +43,8 @@ export const AgentdConnector = Schema.Struct({
   file: Schema.optionalKey(Schema.String),
   /** With scope plugin or agentdPlugin: the plugin's name. */
   plugin: Schema.optionalKey(Schema.String),
+  /** With scope gateway: the gateway's name. */
+  gateway: Schema.optionalKey(Schema.String),
   enabled: Schema.Boolean,
   toggle: AgentdCustomizeToggle,
   /** Added by the person (user or local scope), so Remove is offered. */

@@ -2898,6 +2898,8 @@ export function claudeMcpQueryOverrides(input: {
    * loads a plugin's remote servers itself, so those are left out here.
    */
   readonly pluginMcpServers?: Readonly<Record<string, McpProviderSession.PluginMcpServer>>;
+  /** Connected gateways' servers; in no plugin folder, so given here. A plugin's server keeps its name. */
+  readonly gatewayMcpServers?: Readonly<Record<string, McpProviderSession.McpHttpServer>>;
   readonly claudePlugins?: ReadonlyArray<McpProviderSession.ClaudePluginFolder>;
 }): {
   readonly allowedTools?: ReadonlyArray<string>;
@@ -2921,6 +2923,12 @@ export function claudeMcpQueryOverrides(input: {
       ]),
     ),
     mcpServers: {
+      ...Object.fromEntries(
+        Object.entries(input.gatewayMcpServers ?? {}).map(([name, server]) => [
+          name,
+          { type: "http" as const, url: server.url, headers: { ...server.headers } },
+        ]),
+      ),
       ...Object.fromEntries(
         Object.entries(input.pluginMcpServers ?? {}).flatMap(([name, server]) =>
           "command" in server
@@ -13623,6 +13631,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           const mcpOverrides = claudeMcpQueryOverrides({
             mcpSession,
             pluginMcpServers,
+            ...(mcpSession?.gatewayMcpServers === undefined
+              ? {}
+              : { gatewayMcpServers: yield* mcpSession.gatewayMcpServers }),
             ...(mcpSession?.claudePlugins === undefined
               ? {}
               : { claudePlugins: yield* mcpSession.claudePlugins }),

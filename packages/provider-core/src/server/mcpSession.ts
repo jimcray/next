@@ -1,5 +1,5 @@
 import type { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
-import type * as Effect from "effect/Effect";
+import * as Effect from "effect/Effect";
 
 /**
  * Sent by MCP clients that cannot defer tools themselves. The T3 MCP server then
@@ -22,6 +22,8 @@ export interface McpProviderSessionConfig {
   readonly hasPendingWake?: Effect.Effect<boolean>;
   /** Servers that plugins on in the thread's project add, by name; read at each launch. */
   readonly pluginMcpServers?: Effect.Effect<Readonly<Record<string, PluginMcpServer>>>;
+  /** Connected gateways' MCP servers on in the thread's project, by name; read at each launch. */
+  readonly gatewayMcpServers?: Effect.Effect<Readonly<Record<string, McpHttpServer>>>;
   /** Claude plugin folders on in the thread's project, which Claude loads itself; read at each launch. */
   readonly claudePlugins?: Effect.Effect<ReadonlyArray<ClaudePluginFolder>>;
   /** Plugin skills, for an agent that loads skill folders itself (Codex); read at each launch. */
@@ -57,6 +59,16 @@ export interface McpHttpServer {
 }
 
 export type PluginMcpServer = McpStdioServer | McpHttpServer;
+
+/** What a launch gives an agent that is handed servers (Codex, OpenCode); a plugin's server keeps its name. */
+export function launchMcpServers(
+  config: McpProviderSessionConfig | undefined,
+): Effect.Effect<Readonly<Record<string, PluginMcpServer>>> {
+  return Effect.all([
+    config?.gatewayMcpServers ?? Effect.succeed({}),
+    config?.pluginMcpServers ?? Effect.succeed({}),
+  ]).pipe(Effect.map(([gateways, plugins]) => ({ ...gateways, ...plugins })));
+}
 
 export function withAgentDeviceEnvironment(
   base: NodeJS.ProcessEnv,

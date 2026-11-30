@@ -18,6 +18,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AgentdConnectors from "./AgentdConnectors.ts";
 import * as AgentdPlugins from "./AgentdPlugins.ts";
+import * as GatewayMcp from "./GatewayMcp.ts";
 
 const SECRET = "sk-very-secret-value";
 const projectId = ProjectId.make("project-1");
@@ -45,6 +46,7 @@ const withService = <A, E>(
     readonly cwd: string;
     readonly fs: FileSystem.FileSystem;
   }) => Effect.Effect<A, E>,
+  gatewayMcp?: Layer.Layer<GatewayMcp.GatewayMcpService>,
 ) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -108,7 +110,7 @@ const withService = <A, E>(
     // git: not a repository, so the project's own folder is Claude's key.
     const runner = Layer.succeed(ProcessRunner.ProcessRunner, { run: notFound });
     const layer = AgentdConnectors.layer.pipe(
-      Layer.provide(Layer.mergeAll(settings, projects, plugins, runner)),
+      Layer.provide(Layer.mergeAll(settings, projects, plugins, runner, gatewayMcp ?? Layer.empty)),
     );
     // The default instances resolve their homes here too, never the real one.
     const inTempHome = Effect.provideService(HostProcess.HomeDirectory, dir);
@@ -126,7 +128,80 @@ const withService = <A, E>(
 const ours = (agents: ReadonlyArray<AgentdCustomizeAgentConnectors>) =>
   [claudeId, codexId, opencodeId].map((id) => agents.find((agent) => agent.instanceId === id));
 
+/** One connected gateway with an endpoint; its switch as GatewayMcp keeps it. */
+const gatewayMcpMock = () => {
+  const switched: Array<{ enabled: boolean; projectId: string | undefined }> = [];
+  let off = false;
+  const layer = Layer.mock(GatewayMcp.GatewayMcpService)({
+    connectors: (forProject) =>
+      Effect.succeed([
+        {
+          gatewayId: GatewayMcp.LIBRAOS_GATEWAY_MCP_ID,
+          name: "libraos-gateway",
+          gateway: "LibraOS Gateway",
+          url: "https://api.libraos.com/mcp",
+          hasKey: true,
+          enabled: !(off && forProject !== undefined),
+        },
+      ]),
+    setEnabled: (input) =>
+      Effect.sync(() => {
+        switched.push({ enabled: input.enabled, projectId: input.projectId });
+        off = !input.enabled;
+      }),
+  });
+  return { layer, switched };
+};
+
 describe("AgentdConnectors", () => {
+  it.effect(
+    "a connected gateway's server is a row of Claude, Codex and OpenCode with one switch",
+    () => {
+      const gateway = gatewayMcpMock();
+      return withService(
+        ({ connectors }) =>
+          Effect.gen(function* () {
+            const [claude, codex, opencode] = ours((yield* connectors.list({ projectId })).agents);
+            for (const agent of [claude, codex, opencode]) {
+              expect(agent?.connectors.find((row) => row.scope === "gateway")).toEqual({
+                name: "libraos-gateway",
+                transport: "http",
+                url: "https://api.libraos.com/mcp",
+                envNames: [],
+                headerNames: ["Authorization"],
+                scope: "gateway",
+                gateway: "LibraOS Gateway",
+                enabled: true,
+                toggle: "project",
+                removable: false,
+              });
+            }
+            // Without a project the switch is for every project.
+            const [all] = ours((yield* connectors.list({})).agents);
+            expect(all?.connectors.find((row) => row.scope === "gateway")?.toggle).toBe("user");
+
+            const after = yield* connectors.setEnabled({
+              instanceId: codexId,
+              name: "libraos-gateway",
+              scope: "gateway",
+              enabled: false,
+              projectId,
+            });
+            expect(gateway.switched).toEqual([{ enabled: false, projectId }]);
+            // Off on one agent's row is off on every agent's, as threads of all three lose it.
+            for (const agent of ours(after.agents)) {
+              expect(agent?.connectors.find((row) => row.scope === "gateway")?.enabled).toBe(false);
+            }
+            const removed = yield* connectors
+              .remove({ instanceId: claudeId, name: "libraos-gateway", scope: "gateway" })
+              .pipe(Effect.flip);
+            expect(removed.reason).toBe("locked");
+          }),
+        gateway.layer,
+      );
+    },
+  );
+
   it.effect(
     "lists each agent's rows with the plugin rows it receives, and why the rest have none",
     () =>

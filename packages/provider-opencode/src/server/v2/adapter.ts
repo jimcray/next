@@ -67,7 +67,7 @@ import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
 import { readableProviderErrorMessage } from "../providerErrorMessage.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import type { PluginMcpServer } from "@t3tools/provider-core/server/mcpSession";
+import { launchMcpServers, type PluginMcpServer } from "@t3tools/provider-core/server/mcpSession";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
@@ -4518,11 +4518,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           yield* Effect.sleep(MCP_TOOL_RELOAD_SETTLE);
         }
       }
-      // OpenCode keeps servers per folder, so a plugin's server is shared by the folder's threads.
-      const pluginServers =
-        wanted === undefined || mcpSession?.pluginMcpServers === undefined
-          ? {}
-          : yield* mcpSession.pluginMcpServers;
+      // OpenCode keeps servers per folder, so a plugin's or gateway's server is shared by the folder's threads.
+      const pluginServers = wanted === undefined ? {} : yield* launchMcpServers(mcpSession);
       const stale = state.pluginMcp.filter(
         (added) => added.directory !== directory || !Object.hasOwn(pluginServers, added.name),
       );

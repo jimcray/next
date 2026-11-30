@@ -222,6 +222,7 @@ import * as AgentdInit from "./agentd/agentdInit.ts";
 import * as AgentdSkills from "./agentd/AgentdSkills.ts";
 import * as AgentdPlugins from "./agentd/AgentdPlugins.ts";
 import * as AgentdConnectors from "./agentd/AgentdConnectors.ts";
+import * as GatewayMcp from "./agentd/GatewayMcp.ts";
 import * as AgentdCustomizeSkills from "./agentd/AgentdCustomizeSkills.ts";
 import * as PlaceholderCleanup from "./agentd/placeholderCleanup.ts";
 import * as LibraosGateway from "./gateway/LibraosGateway.ts";
@@ -313,6 +314,12 @@ const layerServerSettings = ServerSettings.layer.pipe(
   Layer.provideMerge(SqlitePersistence.layerConfig),
 );
 
+// One value, so the gateways, Connectors and thread launches share one service.
+const layerGatewayMcp = GatewayMcp.layerLive.pipe(
+  Layer.provide(layerServerSettings),
+  Layer.provide(ServerSecretStore.layer),
+);
+
 const layerNativeTelemetry = NativeTelemetryClient.layer.pipe(
   Layer.provide(ResourceMonitorBinary.layer),
 );
@@ -366,15 +373,17 @@ const layerAgentd = Layer.mergeAll(
   AgentdSkills.layer.pipe(Layer.provide(ManagedPolicy.layer)),
   AgentdPlugins.layerLive,
   AgentdConnectors.layer.pipe(
-    Layer.provide(Layer.merge(AgentdPlugins.layerLive, ProjectStore.layer)),
+    Layer.provide(Layer.mergeAll(AgentdPlugins.layerLive, ProjectStore.layer, layerGatewayMcp)),
   ),
   LibraosGateway.layer.pipe(
     Layer.provide(layerServerSettings),
     Layer.provide(ServerSecretStore.layer),
+    Layer.provide(layerGatewayMcp),
   ),
   CustomGateway.layer.pipe(
     Layer.provide(layerServerSettings),
     Layer.provide(ServerSecretStore.layer),
+    Layer.provide(layerGatewayMcp),
   ),
 ).pipe(
   Layer.provideMerge(AgentdBridge.layer),
@@ -687,6 +696,7 @@ const layerTaskFolders = TaskFolders.layer.pipe(
 const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
   // Read optionally by thread dispatch; the same value the RPC handlers get, so one service.
   Layer.provide(AgentdPlugins.layerLive),
+  Layer.provide(layerGatewayMcp),
   Layer.provide(
     WorkflowForge.layer.pipe(
       Layer.provide(layerIssueService),
