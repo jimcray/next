@@ -19,6 +19,7 @@ import { ServerSettingsService } from "../serverSettings.ts";
 import * as CustomGateway from "./CustomGateway.ts";
 import { customGatewayInstances, gatewayProviderInstances } from "./gatewaySetup.ts";
 import { SystemCertificateRefresh } from "../agentd/systemCertificates.ts";
+import * as GatewayMcp from "../agentd/GatewayMcp.ts";
 
 const URL = "https://gw.example.com";
 const HOST = "gw.example.com";
@@ -32,6 +33,7 @@ function setup(
   options: {
     /** Settings beside the user's own agents; the startup backfill then waits for the test. */
     readonly before?: Pick<ServerSettings, "customGateways" | "providerInstances">;
+    readonly gatewayMcp?: Layer.Layer<GatewayMcp.GatewayMcpService>;
   } = {},
 ) {
   const secrets = new Map<string, Uint8Array>();
@@ -88,6 +90,7 @@ function setup(
         ServerConfig.layerTest(process.cwd(), { prefix: "t3-custom-gateway-test-" }),
         // No other agent on the host, so a gateway's Pi agent becomes the first-run default.
         Layer.succeed(CommandAvailability, () => Effect.succeed(false)),
+        options.gatewayMcp ?? Layer.empty,
       ),
     ),
     Layer.provideMerge(NodeServices.layer),
@@ -687,6 +690,30 @@ it.effect(
       yield* gateways.backfillPi;
       current = yield* settings.getSettings;
       assert.isUndefined(instance(current, `gw-${added.gateway.id}-pi`));
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect(
+  "a gateway's MCP endpoint is probed when it is added or refreshed, forgotten on remove",
+  () => {
+    const calls: Array<string> = [];
+    const gatewayMcp = Layer.mock(GatewayMcp.GatewayMcpService)({
+      probe: (target) =>
+        Effect.sync(() => void calls.push(`probe ${target.id} ${target.base} ${target.key}`)),
+      forget: (gatewayId) => Effect.sync(() => void calls.push(`forget ${gatewayId}`)),
+    });
+    const { layer } = setup(served, { gatewayMcp });
+    return Effect.gen(function* () {
+      const gateways = yield* CustomGateway.CustomGateway;
+      const added = yield* gateways.add({ url: `${URL}/v1`, format: "openai", key: "k1" });
+      if (added.kind !== "added") return assert.fail(added.message);
+      const id = added.gateway.id;
+      assert.deepStrictEqual(calls, [`probe ${id} ${URL}/v1 k1`]);
+      yield* gateways.refreshModels(id);
+      assert.deepStrictEqual(calls.slice(1), [`probe ${id} ${URL}/v1 k1`]);
+      yield* gateways.remove(id);
+      assert.deepStrictEqual(calls.slice(2), [`forget ${id}`]);
     }).pipe(Effect.provide(layer));
   },
 );
