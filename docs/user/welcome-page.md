@@ -139,6 +139,30 @@ holds for Codex and opencode.
 your team and enrolls this device with its LibraOS Engine server. Joining needs
 maintenance access to the environment.
 
+### Hosted knowledge base
+
+With LibraOS connected and [LibraOS Engine](workers.md) set up, **Hosted knowledge base**, below the
+**LibraOS** card in **Settings → Providers** and at the top of **Customize → Connectors**, keeps a
+copy of LibraOS Engine's records in your LibraOS workspace. Search and ask then find them from any
+agent connected to LibraOS Engine (Claude Code, Codex, opencode or Pi) and from your other machines.
+
+**Turn on** first shows what would be uploaded: the pull requests, issues, test runs, handoffs and
+session summaries in the whole ledger on this computer, for every repository, with their number and
+size. Nothing is sent until you choose **Upload and turn on**. Handoffs and session summaries can
+include code, paths and excerpts of conversations. If LibraOS Engine does not know your workspace's
+address yet, type it; Console's API keys page shows it. LibraOS Engine uploads with the LibraOS
+key it already holds for Cloud Workers; LibraOS Next never reads that key.
+
+While it is on, the row shows how many documents your workspace holds and their size. **Turn off**
+stops the uploads. The copy already uploaded stays in your workspace unless you also choose to
+delete it; to delete it later, run `libraos-core cloud disconnect --delete` in a terminal.
+
+When it cannot be turned on, the row says why: LibraOS Engine is not set up, its End User
+Agreement is not accepted yet (run `libraos-core init` in a terminal), LibraOS Engine is too old
+(`libraos-core upgrade`), your key lacks the knowledge scope (change the key on Console's API keys
+page), or a local Runtime is configured, which LibraOS Engine searches instead. Turning it on or off
+needs maintain access to the environment. The mobile app does not show it.
+
 ## The `lnext` command
 
 In the desktop app, when the `lnext` command is installed but its folder is

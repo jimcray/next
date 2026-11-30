@@ -87,6 +87,7 @@ import {
 } from "../ProviderUpdateLaunchNotification.logic";
 import { ProviderUpdatesAction } from "../ProviderUpdatesAction";
 import { ConnectEndpointScreen } from "../onboarding/ConnectEndpointScreen";
+import { HostedKnowledgeRow } from "../agentd/HostedKnowledgeRow";
 import { LibraosAccountCard } from "../agentd/LibraosAccountCard";
 import { LibraosSignInGate } from "../agentd/LibraosSignIn";
 import { CustomGatewayList } from "../onboarding/CustomGatewayList";
@@ -393,6 +394,7 @@ function GatewaysSection({
   return (
     <section className="space-y-3">
       <LibraosAccountCard environmentId={gatewayEnvironment} />
+      <HostedKnowledgeRow environmentId={gatewayEnvironment} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <h2 className="text-sm font-medium text-foreground">

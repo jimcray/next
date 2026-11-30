@@ -76,6 +76,7 @@ export * from "./agentd.ts";
 export * from "./agentdSkills.ts";
 export * from "./agentdPlugins.ts";
 export * from "./agentdCustomize.ts";
+export * from "./agentdHostedKnowledge.ts";
 export * from "./libraosGateway.ts";
 export * from "./relayHost.ts";
 export * from "./customGateway.ts";
