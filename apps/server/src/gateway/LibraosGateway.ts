@@ -29,6 +29,11 @@ import * as Semaphore from "effect/Semaphore";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { AgentdBridge } from "../agentd/AgentdBridge.ts";
+import {
+  GatewayMcpService,
+  LIBRAOS_GATEWAY_MCP_ID,
+  libraosGatewayMcpTarget,
+} from "../agentd/GatewayMcp.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -160,6 +165,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const models = yield* Ref.make<ReadonlyArray<LibraosGatewayModel> | null>(null);
   const agentdSetup = yield* Ref.make<LibraosGatewayAgentdSetup | null>(null);
   const refusal = yield* Ref.make<string | null>(null);
+  const gatewayMcp = yield* Effect.serviceOption(GatewayMcpService);
+  const probeMcp = (key: string) =>
+    Option.isNone(gatewayMcp) ? Effect.void : gatewayMcp.value.probe(libraosGatewayMcpTarget(key));
   // agentd reads the key from this file, which only it and the app read.
   const keyFile = path.join(stateDir, "agentd", GATEWAY_KEY_SECRET);
   const piDir = piGatewayAgentDir(path, stateDir, GATEWAY_INSTANCE_IDS.pi);
@@ -385,6 +393,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* Ref.set(models, list);
         yield* Ref.set(refusal, null);
         yield* Ref.set(agentdSetup, yield* runAgentdInit);
+        yield* probeMcp(key);
         return yield* status;
       }),
     );
@@ -424,6 +433,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         yield* Ref.set(refusal, null);
         yield* Ref.set(agentdSetup, null);
         yield* Ref.set(notice, lastNotice);
+        if (Option.isSome(gatewayMcp)) yield* gatewayMcp.value.forget(LIBRAOS_GATEWAY_MCP_ID);
         return yield* status;
       }),
     );
@@ -473,6 +483,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
           yield* Ref.set(models, asked.value.list);
           yield* Ref.set(refusal, asked.value.refused);
         }
+        yield* probeMcp(key.value);
         // Unreachable: the agents keep their last list, still limited to it.
         yield* applyModels(key.value, Option.isSome(asked) ? asked.value.list : null);
       }),

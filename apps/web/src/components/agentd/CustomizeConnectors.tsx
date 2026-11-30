@@ -57,6 +57,7 @@ function useScopeLabels(): Record<AgentdConnectorScope, string> {
     plugin: gt("Agent plugin"),
     agentdPlugin: gt("LibraOS Next plugin"),
     managed: gt("Managed"),
+    gateway: gt("Gateway"),
   };
 }
 
@@ -250,7 +251,7 @@ function ConnectorRow({
           aria-current={current ? "true" : undefined}
           onClick={onOpen}
         >
-          {connector.name}
+          {connector.gateway ?? connector.name}
         </button>
         <Badge variant="outline">{scopeLabel}</Badge>
         {connector.problem !== undefined ? (
@@ -261,7 +262,7 @@ function ConnectorRow({
         <Switch
           checked={connector.enabled}
           disabled={!switchable || busy}
-          aria-label={gt("Turn {name} on", { name: connector.name })}
+          aria-label={gt("Turn {name} on", { name: connector.gateway ?? connector.name })}
           onCheckedChange={async (checked) => {
             setBusy(true);
             setFailure(null);
@@ -327,11 +328,12 @@ function ConnectorDetail({
       ? []
       : [[gt("Headers"), connector.headerNames.join(", ")] as const]),
     ...(connector.plugin === undefined ? [] : [[gt("Plugin"), connector.plugin] as const]),
+    ...(connector.gateway === undefined ? [] : [[gt("Server name"), connector.name] as const]),
     ...(connector.file === undefined ? [] : [[gt("Declared in"), connector.file] as const]),
   ];
   return (
     <div className="grid gap-4 text-sm">
-      <h2 className="text-base font-semibold">{connector.name}</h2>
+      <h2 className="text-base font-semibold">{connector.gateway ?? connector.name}</h2>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5">
         {rows.map(([term, value]) => (
           <div key={term} className="contents">
@@ -348,6 +350,16 @@ function ConnectorDetail({
           <T>
             This connector comes with a LibraOS Next plugin; turn the plugin on or off under
             Plugins.
+          </T>
+        </p>
+      ) : null}
+      {connector.scope === "gateway" ? (
+        <p className="text-xs text-muted-foreground">
+          <T>
+            This connector comes with a connected gateway. New Claude Code, Codex and OpenCode
+            threads get it while it is on. With no project chosen, the switch is for every project;
+            choose a project to switch it for that project only. Remove the gateway under Providers
+            to remove it.
           </T>
         </p>
       ) : null}

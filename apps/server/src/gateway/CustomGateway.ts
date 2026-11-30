@@ -24,6 +24,7 @@ import * as ServerConfig from "../config.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { askModels } from "./gatewayKeyModels.ts";
 import { SystemCertificateRefresh } from "../agentd/systemCertificates.ts";
+import { GatewayMcpService } from "../agentd/GatewayMcp.ts";
 import {
   customGatewayInstanceIds,
   customGatewayInstances,
@@ -144,6 +145,11 @@ export const make = Effect.fn("CustomGateway.make")(function* () {
   const path = yield* Path.Path;
   const { stateDir } = yield* ServerConfig.ServerConfig;
   const lock = yield* Semaphore.make(1);
+  const gatewayMcp = yield* Effect.serviceOption(GatewayMcpService);
+  const probeMcp = (gateway: CustomGatewaySetting, key: string | null) =>
+    Option.isNone(gatewayMcp)
+      ? Effect.void
+      : gatewayMcp.value.probe({ id: gateway.id, base: gateway.url, key });
   const withFiles = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     effect.pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
@@ -403,6 +409,7 @@ export const make = Effect.fn("CustomGateway.make")(function* () {
               ),
             );
           }
+          yield* probeMcp(gateway, key);
           return {
             kind: "added",
             gateway: {
@@ -502,6 +509,7 @@ export const make = Effect.fn("CustomGateway.make")(function* () {
           yield* settings
             .updateSettings({ customGateways: stored.filter((entry) => entry.id !== id) })
             .pipe(Effect.catch(storageFailure("remove the gateway")));
+          if (Option.isSome(gatewayMcp)) yield* gatewayMcp.value.forget(id);
         }),
       )
       .pipe(Effect.andThen(list), Effect.withSpan("CustomGateway.remove"));
@@ -511,7 +519,9 @@ export const make = Effect.fn("CustomGateway.make")(function* () {
       .withPermits(1)(
         Effect.gen(function* () {
           const gateway = yield* find(id);
-          const answer = yield* ask(gateway, yield* readKey(id));
+          const key = yield* readKey(id);
+          yield* probeMcp(gateway, key);
+          const answer = yield* ask(gateway, key);
           // Ids typed because the list was unreadable stay until it can be read.
           if (answer.kind !== "models") return yield* fail(answer.message);
           if (answer.models.length === 0) return yield* fail(`${gateway.name} lists no models.`);

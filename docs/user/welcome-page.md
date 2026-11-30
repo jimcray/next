@@ -124,6 +124,12 @@ After saving one format, use the action below the form to add the other format
 to the same gateway. In the model picker, look for the gateway name to select
 the instance that uses it.
 
+When LibraOS Gateway or a custom gateway offers tools, such as making an image
+from text, new Claude Code, Codex and opencode threads can call them. The app
+looks for them when you add the gateway or refresh its models; a gateway with
+none adds nothing. The agent sends the gateway's key with each tool call, never
+in a prompt. To turn the tools off, see [Connectors](customize.md#connectors).
+
 A gateway runs through its agents, so its Claude Code source needs Claude Code
 installed on that computer. Until it is, the model picker shows that source as
 needing Claude Code, and **Install** opens the step that installs it. The same

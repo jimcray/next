@@ -54,6 +54,7 @@ import {
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentdPlugins from "../agentd/AgentdPlugins.ts";
+import * as GatewayMcp from "../agentd/GatewayMcp.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ServerSettings from "../serverSettings.ts";
@@ -498,6 +499,7 @@ export const layerWithOptions = (
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
       const agentdPlugins = yield* Effect.serviceOption(AgentdPlugins.AgentdPluginsService);
+      const gatewayMcp = yield* Effect.serviceOption(GatewayMcp.GatewayMcpService);
       const eventSink = yield* EventSink.EventSinkV2;
       const commandOutput = yield* CommandOutputHub.CommandOutputHub;
       const promptSuggestionStore = yield* SubscriptionRef.make<
@@ -738,6 +740,14 @@ export const layerWithOptions = (
                             agentdPlugins.value.pluginSkills(thread.projectId),
                           ),
                           Effect.orElseSucceed(() => ({ roots: [], off: [] })),
+                        ),
+                      }),
+                  ...(Option.isNone(gatewayMcp)
+                    ? {}
+                    : {
+                        gatewayMcpServers: projectionStore.getThread(threadId).pipe(
+                          Effect.flatMap((thread) => gatewayMcp.value.servers(thread.projectId)),
+                          Effect.orElseSucceed(() => ({})),
                         ),
                       }),
                   hasPendingWake: projectionStore
