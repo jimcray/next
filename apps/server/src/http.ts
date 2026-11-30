@@ -69,6 +69,7 @@ import {
   MCP_HTTP_PATH,
 } from "./httpCors.ts";
 import { requestUrl } from "./requestUrl.ts";
+import { mcpAppViewRefused } from "./agentd/mcpAppViews.ts";
 
 const OTLP_TRACES_PROXY_PATH = "/api/observability/v1/traces";
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -543,7 +544,7 @@ export const layerAssetRoute = HttpRouter.add(
       suffix.slice(0, separatorIndex),
       suffix.slice(separatorIndex + 1),
     );
-    if (!asset) {
+    if (!asset || (yield* mcpAppViewRefused(asset))) {
       return HttpServerResponse.text("Not Found", { status: 404 });
     }
     if (asset.kind === "bytes") {
