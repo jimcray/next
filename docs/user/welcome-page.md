@@ -161,7 +161,8 @@ When it cannot be turned on, the row says why: LibraOS Engine is not set up, its
 Agreement is not accepted yet (run `libraos-core init` in a terminal), LibraOS Engine is too old
 (`libraos-core upgrade`), your key lacks the knowledge scope (change the key on Console's API keys
 page), or a local Runtime is configured, which LibraOS Engine searches instead. Turning it on or off
-needs maintain access to the environment. The mobile app does not show it.
+needs maintain access to the environment. On a phone, the LibraOS Engine screen shows the same
+state, or why it is unavailable; turn it on or off on your computer, where the upload is previewed.
 
 ## The `lnext` command
 

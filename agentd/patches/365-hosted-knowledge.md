@@ -24,6 +24,8 @@ Ours (no upstream counterpart):
 - `apps/web/src/lib/agentdState.ts` — `useHostedKnowledge`, `useHostedKnowledgeCommands`.
 - `apps/web/src/components/agentd/HostedKnowledgeRow.tsx` (+ browser test) — The row and its Turn on and Turn off dialogs.
 - `apps/web/src/components/agentd/CustomizeConnectors.tsx` — The row above the agents' connectors.
+- `apps/mobile/src/features/engine/hostedKnowledge.ts` (+ test) — The phone's read-only view: on with documents and size, off, or why it is unavailable.
+- `apps/mobile/src/features/engine/EngineRouteScreen.tsx` — A Hosted knowledge base section on the LibraOS Engine screen; turning it on or off stays on the computer.
 
 Upstream files changed:
 
@@ -43,6 +45,7 @@ Not done:
 
 - The last upload time: LibraOS Engine reports none (no command shows `cloud_kb_docs.synced`), so the row shows documents and size only.
 - Translations: the 38 new strings carry English in every locale until a translation pass.
-- Mobile has no LibraOS settings or Connectors pane, so it shows nothing; LibraOS Engine's state is the same for it.
+- Turning it on or off from a phone: the phone shows the state or why it is unavailable and says to change it on the computer, where the preview of that computer's ledger is shown before anything is uploaded.
+- Mobile translations: the new phone strings are not in `apps/mobile/src/i18n/translations` yet (`vp run i18n:generate` was not run for this change); they show in English until it is.
 - No MCP tool: Next's MCP surface exposes no LibraOS or Cloud settings actions to join, and a tool that turns it on would let an agent upload the whole ledger without the person seeing the preview. Agents already read the state from LibraOS Engine (`doctor`).
 - Until LibraOS Engine knows the workspace address on its own (libraos/core#1353), the person types it once; Next does not learn it from the sign-in.
