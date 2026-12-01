@@ -94,6 +94,7 @@ export const startTestRelay = async () => {
   const devices = new Map<string, string>();
   const revoked: Array<string> = [];
   const registrations: Array<string> = [];
+  const requests: Array<string> = [];
   const pending = new Map<string, { device: WsSocket; queued: Array<Buffer> }>();
   const controlWaiters: Array<(socket: WsSocket) => void> = [];
   let control: WsSocket | undefined;
@@ -103,6 +104,7 @@ export const startTestRelay = async () => {
   const id = () => `id${String((nextId += 1))}`;
 
   server.on("request", (request, response) => {
+    requests.push(`${request.method ?? ""} ${request.url ?? ""}`);
     // The Console's registration: a signed-in computer gets its host id and token, the token once.
     if (request.method === "POST" && request.url === "/v1/relay/hosts") {
       const chunks: Array<Buffer> = [];
@@ -210,6 +212,8 @@ export const startTestRelay = async () => {
     revoked,
     /** The body of each accepted POST /v1/relay/hosts. */
     registrations,
+    /** The method and path of every HTTP request, answered or not. */
+    requests,
     /** Each WebSocket upgrade's request URL and the subprotocol the relay selected. */
     upgrades,
     /** A device token; give `deviceId` to stand in for a relay that kept a revoked device's id. */

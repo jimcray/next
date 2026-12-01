@@ -3,6 +3,8 @@ import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+import * as ManagedLimits from "../../policy/managedLimits.ts";
+import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
 import { parseRelayUrl, relayEndpoint, relayErrorCode } from "./relayApi.ts";
 import { LIBRAOS_RELAY_TOKEN_SECRET, readRelayConfig, writeRelayConfig } from "./relayStore.ts";
 
@@ -49,6 +51,18 @@ export const ensureNoOtherRelay = (stateDir: string) =>
     ),
   );
 
+/** Fails, as `lnext relay connect` does, while the managed policy keeps remote clients out. */
+export const ensureRemoteClientsAllowed = Effect.gen(function* () {
+  const policy = yield* ManagedPolicy.ManagedPolicy;
+  if (ManagedLimits.allowsRemoteClients(policy)) return;
+  return yield* fail(
+    ManagedLimits.refuseRemoteClients(
+      policy,
+      "so this computer cannot turn on remote access through LibraOS",
+    ).message,
+  );
+});
+
 /**
  * Registers this computer with the Console's relay and keeps what it answers: the host token in
  * the secret store, the relay and host id in relay.json. The relay host connects within seconds.
@@ -61,6 +75,7 @@ export const turnOnLibraosRelay = Effect.fn("LibraosRelay.turnOn")(function* (in
   readonly accessToken: string;
   readonly deviceName: string;
 }) {
+  yield* ensureRemoteClientsAllowed;
   const relayUrl = parseRelayUrl(input.consoleUrl);
   if (typeof relayUrl === "string") return yield* fail(relayUrl);
   yield* ensureNoOtherRelay(input.stateDir);

@@ -1,3 +1,4 @@
+import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, LibraosGatewaySignIn } from "@t3tools/contracts";
@@ -7,6 +8,7 @@ import { useState } from "react";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { openLibraosSignInPage, useLibraosGatewayCommands } from "~/lib/libraosGatewayState";
 import { useRelayHostCommands } from "~/lib/relayHostState";
+import { useManagedPolicy } from "~/state/managedPolicy";
 import { Button } from "../../ui/button";
 import { RelayPlanNotice } from "./RelayPlanNotice";
 
@@ -43,7 +45,10 @@ export function TurnOnRemoteAccess({
     readonly error: string | null;
     readonly notAllowed: boolean;
   }>({ busy: false, waiting: null, error: null, notAllowed: false });
+  // The server refuses it too; this only spares a sign-in that cannot succeed.
+  const policyDenial = managedCapabilityDenial(useManagedPolicy(environmentId), "remoteClients", m);
   if (!canChange) return null;
+  if (policyDenial !== undefined) return <span className="block">{policyDenial}</span>;
   const desktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
   const failed = (result: Failure) =>
     setState({

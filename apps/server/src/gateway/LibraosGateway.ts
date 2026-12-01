@@ -40,9 +40,11 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import {
   ensureNoOtherRelay,
+  ensureRemoteClientsAllowed,
   type LibraosRelayError,
   turnOnLibraosRelay,
 } from "../agentd/relay/libraosRelay.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { readCheckoutAnswer, readCreditsAnswer, readPlansAnswer } from "./gatewayCredits.ts";
@@ -176,6 +178,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const env = yield* HostProcess.Environment;
   const username = yield* HostProcess.Username;
   const hostname = yield* HostProcess.Hostname;
+  const policy = yield* ManagedPolicy.ManagedPolicy;
   const scope = yield* Scope.Scope;
   const pending = yield* Ref.make<PendingSignIn | null>(null);
   const notice = yield* Ref.make<string | null>(null);
@@ -742,6 +745,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }).pipe(
       Effect.provideService(HttpClient.HttpClient, http),
       Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+      Effect.provideService(ManagedPolicy.ManagedPolicy, policy),
       Effect.mapError(relayFailure),
       Effect.andThen(status),
     );
@@ -780,6 +784,10 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     }
     if (purpose === "relay") {
       // Before the browser opens: nobody approves a code for a relay that would replace another.
+      yield* ensureRemoteClientsAllowed.pipe(
+        Effect.provideService(ManagedPolicy.ManagedPolicy, policy),
+        Effect.mapError(relayFailure),
+      );
       yield* ensureNoOtherRelay(stateDir).pipe(Effect.mapError(relayFailure));
     }
     if (purpose === "cloud") {

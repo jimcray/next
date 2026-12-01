@@ -7,6 +7,7 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
+import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import { browserDeviceSocketFactory } from "@t3tools/relay-session/device";
 import { createRelayRouter, type StoredRelayRoute } from "@t3tools/relay-session/deviceRouter";
 import {
@@ -21,16 +22,19 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpServer } from "effect/http";
+import * as NetAddress from "effect/net/NetAddress";
 import { WebSocket } from "undici";
 import { describe, expect, vi } from "vite-plus/test";
 import { WebSocketServer } from "ws";
 
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../config.ts";
+import * as ManagedPolicy from "../../policy/ManagedPolicy.ts";
 import { turnOnLibraosRelay } from "./libraosRelay.ts";
 import { readRelayOverview } from "./relayDevices.ts";
 import { startRelayHost, type RelayHost } from "./relayHost.ts";
+import * as RelayHostLayer from "./relayHostLayer.ts";
 import { addRelayToPairingUrl, withRelayRoute } from "./relayPairing.ts";
 import { makeRelayHostRpc } from "./relayHostRpc.ts";
 import { readRelayConfig, writeRelayConfig } from "./relayStore.ts";
@@ -45,6 +49,12 @@ import {
 const EPOCH = Date.UTC(2026, 0, 1);
 const LABEL = relayHostLabel(TEST_HOST_ID)!;
 const HOSTED_APP = "https://next.example";
+/** An administrator's policy that keeps clients on this computer. */
+const REMOTE_CLIENTS_OFF: ManagedPolicyDocument = {
+  schemaVersion: 1,
+  organization: "Example Corp",
+  limits: { clients: ["desktop", "local-browser"] },
+};
 
 const startLocalServer = async () => {
   const requests: Array<{ readonly method: string; readonly url: string }> = [];
@@ -105,6 +115,7 @@ const withFixture = <A, E>(
     | ServerSecretStore.ServerSecretStore
     | ServerConfig.ServerConfig
     | HttpClient.HttpClient
+    | ManagedPolicy.ManagedPolicy
     | Scope.Scope
   >,
 ) =>
@@ -120,6 +131,7 @@ const withFixture = <A, E>(
           Layer.provide(Layer.mergeAll(config, NodeServices.layer, SecureRandom.layerWebCrypto)),
         ),
         FetchHttpClient.layer,
+        ManagedPolicy.layerTest(),
       );
       return yield* Effect.service(ServerConfig.ServerConfig).pipe(
         Effect.flatMap(({ stateDir }) => test({ ...made, stateDir })),
@@ -329,5 +341,71 @@ describe("remote access through the LibraOS Console's relay", () => {
         expect(kept?.relayUrl).toBe("https://gateway.example");
       }),
     ),
+  );
+
+  it.live("refuses to register while the managed policy keeps remote clients out", () =>
+    withFixture((made) =>
+      Effect.gen(function* () {
+        const exit = yield* turnOn(made).pipe(
+          Effect.provide(ManagedPolicy.layerTest(REMOTE_CLIENTS_OFF)),
+        );
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(JSON.stringify(exit)).toContain(
+          "Example Corp's policy does not allow remote clients, so this computer cannot turn on remote access through LibraOS.",
+        );
+        // Nothing reached the relay, and nothing is kept.
+        expect(made.relay.requests).toEqual([]);
+        expect(made.relay.upgrades).toEqual([]);
+        expect(yield* Effect.promise(() => readRelayConfig(made.stateDir))).toBeNull();
+      }),
+    ),
+  );
+
+  it.live(
+    "a host registered before the policy turned off closes its control socket and does not connect again",
+    () =>
+      withFixture((made) =>
+        Effect.gen(function* () {
+          expect(Exit.isSuccess(yield* turnOn(made))).toBe(true);
+          const server = HttpServer.HttpServer.of({
+            address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", made.local.port),
+            serve: (() => Effect.void) as HttpServer.HttpServer["Service"]["serve"],
+          });
+          const serve = (policy?: ManagedPolicyDocument) =>
+            Layer.build(
+              RelayHostLayer.layerWithPolicy.pipe(
+                Layer.provide(ManagedPolicy.layerTest(policy)),
+                Layer.provide(Layer.succeed(HttpServer.HttpServer, server)),
+              ),
+            );
+
+          // The server runs with remote clients allowed, so the relay host connects.
+          const running = yield* Scope.make();
+          const connected = made.relay.nextControl();
+          yield* serve().pipe(Scope.provide(running));
+          const control = yield* Effect.promise(() => connected);
+          const closed = new Promise<void>((resolve) => control.once("close", () => resolve()));
+
+          // The policy applies when the server starts again: the old server closes its socket...
+          yield* Scope.close(running, Exit.void);
+          yield* Effect.promise(() => closed);
+          const upgrades = made.relay.upgrades.length;
+
+          // ...and the new one, under a policy without remote clients, never opens one. A host
+          // that runs connects within milliseconds, so a second without one is enough.
+          const reconnected = made.relay.nextControl();
+          yield* serve(REMOTE_CLIENTS_OFF);
+          const again = yield* Effect.promise(() => reconnected).pipe(
+            Effect.timeoutOption("1 second"),
+          );
+          expect(again._tag).toBe("None");
+          expect(made.relay.upgrades).toHaveLength(upgrades);
+          // The registration stays, so allowing remote clients again needs no new sign-in.
+          expect(yield* Effect.promise(() => readRelayConfig(made.stateDir))).toMatchObject({
+            source: "libraos",
+            hostId: TEST_HOST_ID,
+          });
+        }),
+      ),
   );
 });

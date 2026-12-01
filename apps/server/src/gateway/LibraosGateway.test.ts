@@ -1,6 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { AgentdCommandError, type AgentdCloudSetup } from "@t3tools/contracts";
+import {
+  AgentdCommandError,
+  type AgentdCloudSetup,
+  type ManagedPolicyDocument,
+} from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { CommandAvailability } from "@t3tools/shared/shell";
 import * as Cause from "effect/Cause";
@@ -18,6 +22,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { AgentdBridge } from "../agentd/AgentdBridge.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import {
@@ -97,6 +102,8 @@ function setup(
     readonly cloudKey?: { readonly status: number; readonly body: unknown };
     /** What Console answers POST /v1/relay/hosts; 404 when absent. */
     readonly relayHost?: { readonly status: number; readonly body: unknown };
+    /** The administrator's managed policy; unmanaged when absent. */
+    readonly policy?: ManagedPolicyDocument;
     /** What agentd says of Cloud Workers; by default LibraOS's Job API with no key set up. */
     readonly cloudSetup?: Partial<AgentdCloudSetup>;
     /** agentd's reason for refusing the key it is given; it installs it when absent. */
@@ -270,6 +277,7 @@ function setup(
             ).pipe(Layer.provide(ServerSettingsService.layerTest(options.settings)))
           : ServerSettingsService.layerTest(options.settings),
         ServerConfig.layerTest(process.cwd(), { prefix: "t3-gateway-test-" }),
+        ManagedPolicy.layerTest(options.policy),
       ),
     ),
     Layer.provideMerge(NodeServices.layer),
@@ -1455,3 +1463,27 @@ it.effect("remote access is refused before the browser opens while another relay
     assert.isUndefined(cloud.find((r) => r.url === "/v1/device/code"));
   }).pipe(Effect.provide(layer));
 });
+
+it.effect(
+  "remote access is refused before the browser opens when the policy keeps clients local",
+  () => {
+    const { cloud, secrets, layer } = setup({
+      relayHost: { status: 201, body: { host_id: "h1", host_token: HOST_TOKEN } },
+      policy: {
+        schemaVersion: 1,
+        organization: "Example Corp",
+        limits: { clients: ["desktop", "local-browser"] },
+      },
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      const exit = yield* Effect.exit(gateway.signInStart("relay"));
+      assert.include(
+        failureText(exit),
+        "Example Corp's policy does not allow remote clients, so this computer cannot turn on remote access through LibraOS.",
+      );
+      assert.deepStrictEqual(cloud, []);
+      assert.isFalse(secrets.has("libraos-relay-host-token"));
+    }).pipe(Effect.provide(layer));
+  },
+);

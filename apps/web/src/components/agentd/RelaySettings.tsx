@@ -1,11 +1,13 @@
+import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { RelayHostDevice } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useRelayHostCommands, useRelayHostStatus } from "~/lib/relayHostState";
 import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useManagedPolicy } from "~/state/managedPolicy";
 import { formatAccessTimestamp } from "../settings/ConnectionsSettings.logic";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "../settings/settingsLayout";
 import { Button } from "../ui/button";
@@ -19,6 +21,9 @@ export function RelaySettings() {
   const query = useRelayHostStatus(environmentId);
   const { canRevoke, revokeDevice } = useRelayHostCommands(environmentId);
   const status = query.data;
+  const m = useMessages();
+  // The server does not run the relay host under this policy, so it is not retrying either.
+  const policyDenial = managedCapabilityDenial(useManagedPolicy(environmentId), "remoteClients", m);
 
   if (environmentId === null) return null;
   if (!query.isPending && status === null && query.error === null) {
@@ -90,6 +95,8 @@ export function RelaySettings() {
               description={
                 status.relay.online ? (
                   gt("The server is connected to the relay; paired devices can reach it.")
+                ) : policyDenial !== undefined ? (
+                  policyDenial
                 ) : status.relay.notAllowed && status.relay.libraos ? (
                   <RelayPlanNotice />
                 ) : status.relay.notAllowed ? (
@@ -107,14 +114,14 @@ export function RelaySettings() {
                   className={
                     status.relay.online
                       ? "text-sm text-success-foreground"
-                      : status.relay.notAllowed
+                      : status.relay.notAllowed || policyDenial !== undefined
                         ? "text-sm text-destructive"
                         : "text-sm text-muted-foreground"
                   }
                 >
                   {status.relay.online
                     ? gt("Connected")
-                    : status.relay.notAllowed
+                    : status.relay.notAllowed || policyDenial !== undefined
                       ? gt("Not allowed")
                       : gt("Not connected")}
                 </span>

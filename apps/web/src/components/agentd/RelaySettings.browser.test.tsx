@@ -1,6 +1,7 @@
 import {
   LibraosGatewayError,
   type EnvironmentId,
+  type ManagedPolicySummary,
   type RelayHostRevokeResult,
   type RelayHostStatus,
 } from "@t3tools/contracts";
@@ -17,6 +18,7 @@ const state = vi.hoisted(() => ({
   error: null as string | null,
   isPending: false,
   canRevoke: true,
+  policy: undefined as ManagedPolicySummary | undefined,
   revoke: vi.fn(),
   disconnect: vi.fn(),
   confirm: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock("../../state/environments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../state/environments")>()),
   usePrimaryEnvironmentId: () => "env-1",
 }));
+vi.mock("../../state/managedPolicy", () => ({ useManagedPolicy: () => state.policy }));
 vi.mock("../../confirmDialog", () => ({ requestConfirmDialog: state.confirm }));
 
 import { RelaySettings } from "./RelaySettings";
@@ -81,6 +84,7 @@ function setup(overrides: Partial<Omit<typeof state, Mocked>> = {}) {
     error: null,
     isPending: false,
     canRevoke: true,
+    policy: undefined,
     ...overrides,
   });
   state.confirm.mockReset().mockResolvedValue(true);
@@ -222,4 +226,35 @@ it("turns off LibraOS remote access after the person confirms, and shows a refus
   await vi.waitFor(() =>
     expect(state.disconnect).toHaveBeenCalledExactlyOnceWith({ environmentId, input: {} }),
   );
+});
+
+const REMOTE_CLIENTS_OFF: ManagedPolicySummary = {
+  organization: "Example Corp",
+  lockedSettings: [],
+  limits: { clients: ["desktop", "local-browser"] },
+};
+
+it("offers no LibraOS sign-in when the managed policy keeps remote clients out", async () => {
+  setup({ status: { relay: null, devices: [] }, policy: REMOTE_CLIENTS_OFF });
+  await using _screen = await render(<RelaySettings />);
+  await expect
+    .element(page.getByText("Example Corp's policy does not allow connecting from other devices."))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Turn on remote access" }))
+    .not.toBeInTheDocument();
+  expect(state.signInStart).not.toHaveBeenCalled();
+});
+
+it("says the policy keeps a registered relay off, and still lets it be turned off", async () => {
+  setup({
+    status: { ...connected, relay: { ...connected.relay!, online: false, libraos: true } },
+    policy: REMOTE_CLIENTS_OFF,
+  });
+  await using _screen = await render(<RelaySettings />);
+  await expect
+    .element(page.getByText("Example Corp's policy does not allow connecting from other devices."))
+    .toBeVisible();
+  await expect.element(page.getByText("Not allowed")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Turn off" })).toBeVisible();
 });
