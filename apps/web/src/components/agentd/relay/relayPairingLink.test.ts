@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { readRelayRouteFromUrl } from "@t3tools/relay-session/route";
+import { readRelayRouteFromUrl, setRelayRouteOnUrl } from "@t3tools/relay-session/route";
+
+import { buildHostedPairingUrl, readHostedPairingRequest } from "../../../hostedPairing";
 
 import {
   isBlockedAsMixedContent,
@@ -75,6 +77,18 @@ describe("libraosHostedPairingUrl", () => {
     expect(new URLSearchParams(url.hash.slice(1)).get("token")).toBe("pairing-code");
     expect(readRelayRouteFromUrl(link)).toMatchObject({ deviceToken: relay.deviceToken });
     expect(link).not.toContain("libraos");
+    // The hosted /pair link this app makes for any computer, with the route added.
+    expect(link).toBe(
+      setRelayRouteOnUrl(
+        buildHostedPairingUrl({ host: "http://10.0.0.2:3773", token: "pairing-code" })!,
+        relay,
+      ),
+    );
+    expect(readHostedPairingRequest(url)).toEqual({
+      host: "http://10.0.0.2:3773",
+      token: "pairing-code",
+      label: "",
+    });
   });
 
   it("is null for another relay's route or a build with no hosted app", () => {

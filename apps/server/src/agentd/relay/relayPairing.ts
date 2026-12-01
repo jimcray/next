@@ -1,8 +1,14 @@
 import type { AuthPairingCredentialResult } from "@t3tools/contracts";
-import { type RelayRoute, setRelayRouteOnUrl } from "@t3tools/relay-session/route";
+import {
+  hostedRelayPairingUrl,
+  type RelayRoute,
+  setRelayRouteOnUrl,
+} from "@t3tools/relay-session/route";
 import * as Clock from "effect/Clock";
+import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 import { mintRelayDeviceToken } from "./relayApi.ts";
 import {
@@ -75,18 +81,58 @@ const mintRelayPairingRoute = async (input: RelayPairingInput): Promise<RelayPai
 export interface RelayPairing {
   readonly pairingUrl: string;
   readonly viaRelay: boolean;
+  /** The link opens the hosted web app, which reaches this computer through the Console's relay. */
+  readonly hosted: boolean;
   readonly note?: string;
 }
 
-/** The pairing link with the relay route in its fragment, which never reaches a server log. */
+declare const __T3CODE_BUILD_HOSTED_APP_URL__: string | undefined;
+
+/**
+ * The hosted web app this build's Settings links pairing to: the web build's VITE_HOSTED_APP_URL,
+ * fixed when a release is built, and read from the environment in a source run as the web dev
+ * server does. None when the build has no hosted app.
+ */
+export const buildHostedAppUrl = Effect.gen(function* () {
+  const value =
+    typeof __T3CODE_BUILD_HOSTED_APP_URL__ === "undefined"
+      ? Option.getOrUndefined(
+          yield* Config.option(Config.String("VITE_HOSTED_APP_URL")).pipe(
+            Effect.orElseSucceed(() => Option.none<string>()),
+          ),
+        )
+      : __T3CODE_BUILD_HOSTED_APP_URL__;
+  const trimmed = value?.trim() ?? "";
+  if (trimmed === "" || !URL.canParse(trimmed)) return undefined;
+  return trimmed;
+});
+
+/**
+ * The pairing link with the relay route in its fragment, which never reaches a server log. For the
+ * LibraOS Console's relay and a build with a hosted app, the hosted app's link, as Settings makes.
+ */
 export const addRelayToPairingUrl = async (
-  input: RelayPairingInput & { readonly pairingUrl: string },
+  input: RelayPairingInput & {
+    readonly pairingUrl: string;
+    readonly hostedAppUrl?: string | undefined;
+  },
 ): Promise<RelayPairing> => {
-  const { route, note } = await mintRelayPairingRoute(input);
+  const { route, libraos, note } = await mintRelayPairingRoute(input);
+  const hostedAppUrl = libraos === true ? input.hostedAppUrl : undefined;
   return {
     pairingUrl:
-      route === undefined ? input.pairingUrl : setRelayRouteOnUrl(input.pairingUrl, route),
+      route === undefined
+        ? input.pairingUrl
+        : hostedAppUrl === undefined
+          ? setRelayRouteOnUrl(input.pairingUrl, route)
+          : hostedRelayPairingUrl({
+              hostedAppUrl,
+              host: new URL(input.pairingUrl).origin,
+              credential: input.credential,
+              route,
+            }),
     viaRelay: route !== undefined,
+    hosted: route !== undefined && hostedAppUrl !== undefined,
     ...(note === undefined ? {} : { note }),
   };
 };

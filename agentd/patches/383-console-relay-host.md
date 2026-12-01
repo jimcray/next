@@ -15,9 +15,17 @@ because the browser relay transport now records refusals as mobile's does. Turni
 never replaces a relay connected with `lnext relay connect`. `relayHost.disconnect` turns either
 relay off from the app, and the paired devices stay.
 
+A managed policy without remote clients refuses this sign-in on the server, as it refuses
+`lnext relay connect`: before the browser opens, and again before the registration, so nothing is
+sent to the Console. The policy is read when the server starts; a server started under it keeps
+a registered relay's settings but never runs the relay host. Settings shows the policy's message
+instead of **Turn on remote access** and on the connection row.
+
 The server cannot know the build's hosted app, so a pairing credential's relay route says
 `libraos: true`. The web app then shares a hosted `/pair` link (`VITE_HOSTED_APP_URL`) with the code
-and the route only in the fragment. A build with no hosted app keeps the links it made before. Our
+and the route only in the fragment. A build with no hosted app keeps the links it made before. `lnext pair` prints the same link:
+the server build takes the same `VITE_HOSTED_APP_URL` as `__T3CODE_BUILD_HOSTED_APP_URL__`, and
+both build it with `hostedRelayPairingUrl` in `@t3tools/relay-session/route`. Our
 code is `apps/server/src/agentd/relay/libraosRelay.ts`, `apps/web/src/components/agentd/relay`, and
 `RelaySettings.tsx`. The page requests that bypass the transport are covered in
 `383-relay-page-requests.md`.
@@ -29,6 +37,9 @@ code is `apps/server/src/agentd/relay/libraosRelay.ts`, `apps/web/src/components
 - `packages/contracts/src/auth.ts`: `AuthPairingRelayRoute.libraos`, so the client can link a route to the hosted app.
 - `apps/server/src/ws.ts`: the `relayHost.disconnect` handler.
 - `apps/server/src/observability/RpcInstrumentation.ts`: the new method's metrics group.
+- `apps/server/src/cli/pair.ts`: prints the hosted `/pair` link for a LibraOS relay route when the build has a hosted app.
+- `apps/server/src/cli/pair.test.ts`: the link `pair` prints for a LibraOS relay, with and without a hosted app.
+- `apps/server/vite.config.ts`: `__T3CODE_BUILD_HOSTED_APP_URL__` from the web build's `VITE_HOSTED_APP_URL`.
 - `apps/web/src/components/settings/AuthorizedClientsSettings.tsx`: shares the hosted `/pair` link for a LibraOS relay route.
 - `apps/web/src/components/auth/PairingRouteSurface.tsx`: the plan message when the relay refused the link's computer as not allowed.
 - `apps/web/src/components/auth/PairingRouteSurface.browser.test.tsx`: a test of that message, and partial mocks.

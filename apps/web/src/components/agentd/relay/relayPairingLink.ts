@@ -1,11 +1,11 @@
 import {
+  hostedRelayPairingUrl,
   readRelayRouteFromUrl,
-  setRelayRouteOnUrl,
   stripRelayRouteFromUrl,
 } from "@t3tools/relay-session/route";
 import type { AuthPairingRelayRoute } from "@t3tools/contracts";
 
-import { buildHostedPairingUrl } from "../../../hostedPairing";
+import { configuredHostedAppUrl } from "../../../hostedPairing";
 
 /**
  * The pairing link itself when its fragment carries a relay route, so pairing may go through the
@@ -56,7 +56,12 @@ export const libraosHostedPairingUrl = (input: {
   readonly credential: string;
   readonly relay: AuthPairingRelayRoute | undefined;
 }): string | null => {
-  if (input.relay?.libraos !== true || input.host === "") return null;
-  const url = buildHostedPairingUrl({ host: input.host, token: input.credential });
-  return url === null ? null : setRelayRouteOnUrl(url, input.relay);
+  const hostedAppUrl = configuredHostedAppUrl();
+  if (input.relay?.libraos !== true || input.host === "" || hostedAppUrl === undefined) return null;
+  return hostedRelayPairingUrl({
+    hostedAppUrl,
+    host: input.host,
+    credential: input.credential,
+    route: input.relay,
+  });
 };

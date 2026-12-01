@@ -47,7 +47,7 @@ import {
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
-import { addRelayToPairingUrl } from "../agentd/relay/relayPairing.ts";
+import { addRelayToPairingUrl, buildHostedAppUrl } from "../agentd/relay/relayPairing.ts";
 import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
@@ -607,6 +607,7 @@ export const pairCommand = Command.make("pair", {
         label: flags.label,
       });
       const now = yield* Clock.currentTimeMillis;
+      const hostedAppUrl = yield* buildHostedAppUrl;
       const relayPairing = yield* Effect.promise(() =>
         addRelayToPairingUrl({
           stateDir: config.stateDir,
@@ -616,11 +617,16 @@ export const pairCommand = Command.make("pair", {
           label: Option.getOrElse(flags.label, () => "libraos-next pair"),
           now,
           pairingLinkId: issued.id,
+          hostedAppUrl,
         }),
       );
       const pairingUrl = relayPairing.pairingUrl;
       if (relayPairing.note !== undefined) notes.push(relayPairing.note);
-      if (relayPairing.viaRelay) {
+      if (relayPairing.hosted) {
+        notes.push(
+          "This link opens the LibraOS web app, which reaches this computer through LibraOS from any network.",
+        );
+      } else if (relayPairing.viaRelay) {
         notes.push("Phones can also connect through this computer's relay, from any network.");
       } else if (loopbackOnly) {
         notes.push(

@@ -191,10 +191,14 @@ It then appears under **My computers** in the Console.
 
 Pairing links made while it is on open the LibraOS Next web app, so a browser
 on any network can pair and reach the computer through the relay. A phone pairs
-with the same link.
+with the same link, and `lnext pair` prints it too.
 
 Remote access has to be part of your LibraOS plan. If it is not, turning it on
 says so and links to **Plans**, and nothing is kept on the computer.
+
+If your organization's policy does not allow connecting from other devices,
+remote access cannot be turned on. A computer that already has it stays
+registered but does not connect to the relay until the policy allows it again.
 
 **Turn off** in **Settings → Relay** stops using the relay. Paired phones and
 browsers stay paired for when you turn it on again; remove the computer from
