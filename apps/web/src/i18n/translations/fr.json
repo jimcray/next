@@ -5155,6 +5155,7 @@
   "cb2476679502d798": "Modèle : {name}",
   "071b1cfc4d0d10d9": "Rechercher des modèles...",
   "78e752a712ac0a2c": "Afficher moins de modèles {source}",
+  "cd6e92fef9a82348": "{source} : {count} modèles",
   "0fbb5f7ee0db4ca6": "Afficher {count} modèles {source} de plus",
   "316d2cea8d8145ea": "Indisponible",
   "84e6a3d4f6d08b5b": "{count, plural, one {{count} modèle} other {{count} modèles}}",

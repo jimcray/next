@@ -5155,6 +5155,7 @@
   "cb2476679502d798": "Модель: {name}",
   "071b1cfc4d0d10d9": "Поиск моделей...",
   "78e752a712ac0a2c": "Показать меньше моделей {source}",
+  "cd6e92fef9a82348": "{source}: моделей — {count}",
   "0fbb5f7ee0db4ca6": "Показать ещё {count} моделей {source}",
   "316d2cea8d8145ea": "Недоступно",
   "84e6a3d4f6d08b5b": "{count, plural, one {{count} модель} few {{count} модели} many {{count} моделей} other {{count} модели}}",

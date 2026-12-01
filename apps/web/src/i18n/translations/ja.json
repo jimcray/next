@@ -5147,6 +5147,7 @@
   "cb2476679502d798": "モデル: {name}",
   "071b1cfc4d0d10d9": "モデルを検索...",
   "78e752a712ac0a2c": "{source} のモデルを少なく表示",
+  "cd6e92fef9a82348": "{source}：{count} 件のモデル",
   "0fbb5f7ee0db4ca6": "{source} のモデルをさらに {count} 個表示",
   "316d2cea8d8145ea": "利用不可",
   "84e6a3d4f6d08b5b": "{count, plural, other {{count} 個のモデル}}",

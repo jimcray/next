@@ -5154,6 +5154,7 @@
   "cb2476679502d798": "模型：{name}",
   "071b1cfc4d0d10d9": "搜索模型…",
   "78e752a712ac0a2c": "显示更少 {source} 模型",
+  "cd6e92fef9a82348": "{source}：{count} 个模型",
   "0fbb5f7ee0db4ca6": "显示另外 {count} 个 {source} 模型",
   "316d2cea8d8145ea": "不可用",
   "84e6a3d4f6d08b5b": "{count, plural, other {{count} 个模型}}",
