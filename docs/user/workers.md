@@ -13,7 +13,8 @@ goal, acceptance criteria, check command and budget, then choose **Start**.
 The **Background workers** line at the bottom of the sidebar says whether a worker can start
 from the open project: **Ready**, **Setup required** or **Setup failed**. Ready needs LibraOS
 Engine set up with no failing check, the default worker signed in, and a Git repository. Click
-the line for the reason and its fix. **Hand to a worker** makes the same check and starts nothing
+the line for the reason and its fix; after fixing something in a terminal, choose **Refresh** there
+to check again. **Hand to a worker** makes the same check and starts nothing
 until it passes. Missing LibraOS Engine Skills only show a warning.
 
 For a worker on your machine, the working directory must be a Git repository on a named branch.
