@@ -1,6 +1,7 @@
 import { msg } from "gt-react";
 
 import { m } from "~/i18n/messages";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 /** Resolves web references without inheriting the desktop renderer's custom app scheme. */
 export function resolveProtocolRelativeMediaUrl(src: string): string {
@@ -45,7 +46,7 @@ function readDataUrlBlob(src: string): Blob {
 }
 
 async function fetchMediaBlob(src: string): Promise<Blob> {
-  const response = await fetch(src).catch(() => null);
+  const response = await relayFetch(src).catch(() => null);
   if (response?.ok) return response.blob();
   // An <img> can show media that fetch() may not read (CORS, CSP, cookies); desktop reads it natively.
   const desktop = typeof window === "undefined" ? undefined : window.desktopBridge;

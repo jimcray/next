@@ -62,6 +62,7 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 import { countPreparingComposerImages } from "./preparingComposerImages";
 import type { QueuedAttachmentContextBinding } from "./composerContextUndo";
 import { matchRestorableQueuedAttachment } from "./queuedMessageEdit";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 const isUnreachable = Schema.is(
   Schema.Union([ConnectionTransientError, ConnectionBlockedError, EnvironmentRpcUnavailableError]),
@@ -69,7 +70,7 @@ const isUnreachable = Schema.is(
 
 async function downloadAttachmentBlob(url: string): Promise<Blob | null> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+    const response = await relayFetch(url, { signal: AbortSignal.timeout(60_000) });
     return response.ok ? await response.blob() : null;
   } catch {
     return null;

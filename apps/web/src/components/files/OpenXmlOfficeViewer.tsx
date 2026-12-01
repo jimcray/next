@@ -10,11 +10,12 @@ import {
 } from "./fileSurfaceChrome";
 import { OFFICE_PREVIEW_MAX_BYTES, type OfficeWorkerResult } from "./officePreviewProtocol";
 import { previewErrorText, previewFailureText } from "./previewFailureMessages";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 const WordDocument = lazy(() => import("./office/WordDocument"));
 const Spreadsheet = lazy(() => import("./office/Spreadsheet"));
 const Presentation = lazy(() => import("./office/Presentation"));
 async function readOfficeFile(src: string, signal: AbortSignal) {
-  const response = await fetch(src, { signal });
+  const response = await relayFetch(src, { signal });
   if (!response.ok)
     throw new Error(m(msg("The file could not be loaded. Close it and try again.")));
   if (Number(response.headers.get("content-length")) > OFFICE_PREVIEW_MAX_BYTES)

@@ -16,6 +16,7 @@ import {
 import { useAssetUrlRefresh, useAssetUrlState } from "../../assets/assetUrls";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
+import { useRelayResourceUrl } from "../agentd/relay/relayResources";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { MediaActions, type MediaActionSource } from "../media/MediaActions";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
@@ -206,6 +207,7 @@ export function ChatMarkdownImage(props: {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = props.src ?? loadedSrc;
+  const shownSrc = useRelayResourceUrl(src, "image");
   const failed = props.sourceFailed === true || (src !== null && failedSrc === src);
   const settled = src !== null && !failed && (!props.standalone || loadedSrc !== null);
   // Cached images are complete before `onLoad` can fire.
@@ -236,7 +238,7 @@ export function ChatMarkdownImage(props: {
         <img
           {...props.imageProps}
           ref={markLoadedIfComplete}
-          src={src}
+          src={shownSrc}
           alt={props.alt}
           data-markdown-copy={props.copyMarkdown}
           decoding="async"
@@ -294,7 +296,7 @@ export function ChatMarkdownImage(props: {
         ) : src !== null ? (
           <img
             ref={markLoadedIfComplete}
-            src={src}
+            src={shownSrc}
             alt={props.alt}
             decoding="async"
             loading="lazy"

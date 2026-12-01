@@ -48,6 +48,7 @@ import {
   FileSurfaceLoading,
   FileSurfaceNotice,
 } from "./fileSurfaceChrome";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 const LargeTextViewer = lazy(() => import("./LargeTextViewer"));
 
@@ -226,7 +227,7 @@ export function AttachmentFilePreview(props: {
       }
       const response = file
         ? { ok: true, body: file.stream() }
-        : await fetch(url, {
+        : await relayFetch(url, {
             signal: controller.signal,
             ...(props.sizeBytes > 0
               ? { headers: { Range: `bytes=0-${FILE_TEXT_PREVIEW_MAX_BYTES}` } }
@@ -259,7 +260,7 @@ export function AttachmentFilePreview(props: {
       if (!file) {
         const target = await prepareDownload();
         if (!target) throw new Error(gt("Reconnect to the environment and try again."));
-        const response = await fetch(target);
+        const response = await relayFetch(target);
         if (!response.ok) throw new Error(gt("The file could not be loaded. Try again."));
         file = await response.blob();
       }
