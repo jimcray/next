@@ -5145,6 +5145,7 @@
   "cb2476679502d798": "모델: {name}",
   "071b1cfc4d0d10d9": "모델 검색...",
   "78e752a712ac0a2c": "{source} 모델 간략히 보기",
+  "cd6e92fef9a82348": "{source}: 모델 {count}개",
   "0fbb5f7ee0db4ca6": "{source} 모델 {count}개 더 보기",
   "316d2cea8d8145ea": "이용 불가",
   "84e6a3d4f6d08b5b": "{count, plural, other {모델 {count}개}}",
