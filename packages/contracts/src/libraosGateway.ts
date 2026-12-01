@@ -16,14 +16,15 @@ export const LIBRAOS_CREDITS_URL = `${LIBRAOS_CLOUD_ORIGIN}/credits`;
 /** LibraOS's own Job API for Cloud Workers: the only one a signed-in device's cloud key goes to. */
 export const LIBRAOS_JOB_API_URL = "https://cloud-api.libraos.com";
 
-export const LibraosGatewaySignInPurpose = Schema.Literals(["connect", "revoke", "cloud"]);
+export const LibraosGatewaySignInPurpose = Schema.Literals(["connect", "revoke", "cloud", "relay"]);
 export type LibraosGatewaySignInPurpose = typeof LibraosGatewaySignInPurpose.Type;
 
 /** A device sign-in waiting for the person to approve its code in the browser. */
 export const LibraosGatewaySignIn = Schema.Struct({
   /**
    * connect: make a Gateway key and connect it; revoke: revoke the connected key, then disconnect;
-   * cloud: give LibraOS Engine this device's Cloud Workers key, for an account already signed in.
+   * cloud: give LibraOS Engine this device's Cloud Workers key, for an account already signed in;
+   * relay: register this computer with the LibraOS Console's relay (remote access), likewise.
    */
   purpose: LibraosGatewaySignInPurpose,
   userCode: Schema.String,
@@ -190,5 +191,7 @@ export class LibraosGatewayError extends Schema.TaggedError<LibraosGatewayError>
   {
     /** The Gateway's own message for a refused key, or what went wrong on this host. */
     message: Schema.String,
+    /** relay_not_allowed: turning on remote access failed because the plan does not include it. */
+    reason: Schema.optionalKey(Schema.Literal("relay_not_allowed")),
   },
 ) {}

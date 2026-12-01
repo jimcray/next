@@ -26,6 +26,8 @@ export interface RelayPairingInput {
 /** No route when this host has no relay; `note` says why one it has could not be added. */
 export interface RelayPairingRoute {
   readonly route?: RelayRoute;
+  /** The route is the LibraOS Console's relay, so a link may open the hosted web app. */
+  readonly libraos?: boolean;
   readonly note?: string;
 }
 
@@ -61,6 +63,7 @@ const mintRelayPairingRoute = async (input: RelayPairingInput): Promise<RelayPai
         hostKey: toBase64Url(hostKey.publicKey),
         deviceToken: minted.deviceToken,
       },
+      ...(config.source === "libraos" ? { libraos: true } : {}),
     };
   } catch (cause) {
     return {
@@ -93,7 +96,7 @@ export const withRelayRoute = (stateDir: string) =>
   Effect.fn("relay.withRelayRoute")(function* (issued: AuthPairingCredentialResult) {
     if (issued.access !== undefined || issued.purpose !== undefined) return issued;
     const now = yield* Clock.currentTimeMillis;
-    const { route, note } = yield* Effect.promise(() =>
+    const { route, libraos, note } = yield* Effect.promise(() =>
       mintRelayPairingRoute({
         stateDir,
         credential: issued.credential,
@@ -104,5 +107,7 @@ export const withRelayRoute = (stateDir: string) =>
       }),
     );
     if (note !== undefined) yield* Effect.logWarning(note);
-    return route === undefined ? issued : { ...issued, relay: route };
+    return route === undefined
+      ? issued
+      : { ...issued, relay: libraos === true ? { ...route, libraos } : route };
   });

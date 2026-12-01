@@ -38,6 +38,11 @@ import {
 } from "../agentd/GatewayMcp.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import {
+  ensureNoOtherRelay,
+  type LibraosRelayError,
+  turnOnLibraosRelay,
+} from "../agentd/relay/libraosRelay.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { readCheckoutAnswer, readCreditsAnswer, readPlansAnswer } from "./gatewayCredits.ts";
@@ -95,10 +100,8 @@ export class LibraosGateway extends Context.Service<
     /** Gives the Gateway agents still named as before 0.5.1 the shorter name, once; runs at start. */
     readonly shortenNames: Effect.Effect<void>;
     /**
-     * Starts a LibraOS device sign-in: connect makes a Gateway key and connects it, and gives
-     * LibraOS Engine the device's Cloud Workers key where none is set up; revoke revokes the
-     * connected key in LibraOS, then disconnects; cloud gives a signed-in account that Cloud
-     * Workers key alone. The session token never leaves the flow.
+     * Starts a LibraOS device sign-in for `purpose` (see LibraosGatewaySignIn): a Gateway key, its
+     * revocation, a Cloud Workers key, or this computer's relay host. The token never leaves it.
      */
     readonly signInStart: (
       purpose: LibraosGatewaySignInPurpose,
@@ -148,6 +151,11 @@ class KeyFileError extends Schema.TaggedError<KeyFileError>()("KeyFileError", {
 }) {}
 
 const fail = (message: string) => new LibraosGatewayError({ message });
+const relayFailure = (error: LibraosRelayError) =>
+  new LibraosGatewayError({
+    message: error.message,
+    ...(error.notAllowed ? { reason: "relay_not_allowed" as const } : {}),
+  });
 const causeText = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
   return error instanceof Error ? error.message : String(error);
@@ -724,6 +732,20 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     return connected;
   });
 
+  // The Console answers this computer's host token once; the relay host connects with it.
+  const turnOnRelay = (token: string) =>
+    turnOnLibraosRelay({
+      stateDir,
+      consoleUrl: LIBRAOS_CLOUD_ORIGIN,
+      accessToken: token,
+      deviceName: hostname,
+    }).pipe(
+      Effect.provideService(HttpClient.HttpClient, http),
+      Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+      Effect.mapError(relayFailure),
+      Effect.andThen(status),
+    );
+
   const revokeWithToken = Effect.fn("LibraosGateway.revokeWithToken")(function* (token: string) {
     const account = yield* readAccount;
     if (account === null) return yield* removeLocal(null);
@@ -756,6 +778,10 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if (purpose === "revoke" && (!connected || (yield* readAccount) === null)) {
       return yield* fail("This key was not made by signing in, so there is nothing to revoke.");
     }
+    if (purpose === "relay") {
+      // Before the browser opens: nobody approves a code for a relay that would replace another.
+      yield* ensureNoOtherRelay(stateDir).pipe(Effect.mapError(relayFailure));
+    }
     if (purpose === "cloud") {
       if (!connected || (yield* readAccount) === null) {
         return yield* fail("Sign in to LibraOS first.");
@@ -786,7 +812,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         ? "Sign-in cancelled. Nothing was connected."
         : purpose === "cloud"
           ? "Cancelled. Cloud Workers were not set up."
-          : "Cancelled. The key is still connected.";
+          : purpose === "relay"
+            ? "Cancelled. Remote access was not turned on."
+            : "Cancelled. The key is still connected.";
 
     // The wait's answer is the status once this sign-in is no longer pending.
     const settle = (outcome: Effect.Effect<LibraosGatewayStatus, LibraosGatewayError>) =>
@@ -806,7 +834,9 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
           ? connectWithToken(token, account)
           : purpose === "cloud"
             ? turnOnCloudWorkers(token).pipe(Effect.andThen(status))
-            : revokeWithToken(token),
+            : purpose === "relay"
+              ? turnOnRelay(token)
+              : revokeWithToken(token),
       );
     const ended = (message: string) =>
       settle(

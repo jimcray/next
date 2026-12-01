@@ -932,6 +932,7 @@ export const WS_METHODS = {
   libraosGatewayPlanCheckout: "libraosGateway.planCheckout",
   relayHostStatus: "relayHost.status",
   relayHostRevokeDevice: "relayHost.revokeDevice",
+  relayHostDisconnect: "relayHost.disconnect",
 } as const;
 
 const WsServerUpsertKeybindingRpc = Rpc.make(WS_METHODS.serverUpsertKeybinding, {
@@ -3048,6 +3049,12 @@ const WsRelayHostRevokeDeviceRpc = Rpc.make(WS_METHODS.relayHostRevokeDevice, {
   error: RelayHostRpcError,
 });
 
+const WsRelayHostDisconnectRpc = Rpc.make(WS_METHODS.relayHostDisconnect, {
+  payload: Schema.Struct({}),
+  success: RelayHostStatus,
+  error: RelayHostRpcError,
+});
+
 const WsLibraosGatewayStatusRpc = Rpc.make(WS_METHODS.libraosGatewayStatus, {
   payload: Schema.Struct({}),
   success: LibraosGatewayStatus,
@@ -3467,6 +3474,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsLibraosGatewayPlanCheckoutRpc,
   WsRelayHostStatusRpc,
   WsRelayHostRevokeDeviceRpc,
+  WsRelayHostDisconnectRpc,
   WsOrchestrationV2DispatchCommandRpc,
   WsOrchestrationV2GetWorkflowScriptRpc,
   WsOrchestrationV2GetNativeChildWorkRpc,
