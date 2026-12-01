@@ -1,10 +1,11 @@
-import { MessageId, ProviderInstanceId } from "@t3tools/contracts";
+import { MessageId, ProviderInstanceId, type AgentdCloudGitHubCheck } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { expect, it } from "vite-plus/test";
 
 import { makeStreamingTimelineFixture } from "~/test-fixtures";
 import {
   autoBudget,
+  cloudGitHubProblem,
   budgetMinutes,
   cloudOfferEnded,
   cloudOfferStarted,
@@ -24,6 +25,32 @@ import {
   taskMissingInputs,
   taskStartProblem,
 } from "./startTask.logic";
+
+it("blocks cloud dispatch until the hosted Engine checks both GitHub steps", () => {
+  const unanswered = { data: null, error: null, isPending: true };
+  expect(cloudGitHubProblem(false, unanswered)).toBeNull();
+  expect(cloudGitHubProblem(true, unanswered)).toBe("checking");
+  expect(cloudGitHubProblem(true, { ...unanswered, error: "failed" })).toBe("unavailable");
+  const check = (data: AgentdCloudGitHubCheck) =>
+    cloudGitHubProblem(true, {
+      data,
+      error: null,
+      isPending: false,
+    });
+  expect(check({ state: "unsupported" })).toBeNull();
+  const ready = { state: "ready", repository: "acme/app", login: "octo" } as const;
+  expect(check(ready)).toBeNull();
+  expect(cloudGitHubProblem(true, { ...unanswered, data: ready })).toBe("checking");
+  for (const state of [
+    "not_connected",
+    "token_revoked",
+    "no_push",
+    "not_found",
+    "app_not_installed",
+  ] as const) {
+    expect(check({ state, repository: "acme/app", login: null, installUrl: null })).toBe(state);
+  }
+});
 
 it("validates the handoff fields before sending the trimmed CLI inputs", () => {
   const fields = {

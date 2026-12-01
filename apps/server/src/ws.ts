@@ -3907,6 +3907,9 @@ export const layerWsRpc = (
           return { ...made, relativeUrl: url.relativeUrl, expiresAt: url.expiresAt };
         }),
         [WS_METHODS.agentdCloudSetup]: (input) => agentd.cloudSetup(input),
+        [WS_METHODS.agentdCloudGitHubCheck]: (input) => agentd.cloudGitHubCheck(input),
+        [WS_METHODS.agentdCloudGitHubConnect]: (_input) => agentd.cloudGitHubConnect(),
+        [WS_METHODS.agentdCloudGitHubWait]: (input) => agentd.cloudGitHubWait(input),
         [WS_METHODS.agentdCloudReview]: (input) => agentd.cloudReview(input),
         [WS_METHODS.agentdCloudConfigure]: (input) => agentd.cloudConfigure(input),
         [WS_METHODS.agentdCloudKeyFile]: (input) => agentd.cloudKeyFile(input, false),

@@ -28,6 +28,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { AgentdTaskOutput } from "./AgentdTaskOutput";
 import { TaskWaiting } from "./WorkerPermissionMode";
 import { BackgroundTaskCard } from "./BackgroundTaskCard";
+import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import { CloudTaskReviewActions } from "./CloudTaskReview";
 import { GitHubAppNeeded, InstallGitHubAppButton, useLibraosJobApi } from "./GitHubAppInstall";
 import {
@@ -615,6 +616,7 @@ export function AgentdBackgroundTaskRow(props: {
   const elapsedMs = useElapsedMs(queued ? null : task, live && task?.started != null);
   const showBudget = task !== null && !cloud && (!finished || task.started !== null);
   const stuck = section === "waiting" && task !== null && isStuckAgentdTask(task);
+  const githubRefusal = task?.cloud?.githubRefusal;
   return (
     <BackgroundTaskCard
       title={title}
@@ -688,13 +690,22 @@ export function AgentdBackgroundTaskRow(props: {
               </span>
             </>
           ) : null}
-          {cloud && task?.note ? (
+          {cloud && task?.note && githubRefusal === undefined ? (
             <span className="basis-full wrap-anywhere text-destructive">{task.note}</span>
           ) : null}
           {showBudget ? (
             <TaskBudgetBar task={task} finished={finished} elapsedMs={elapsedMs} />
           ) : null}
         </>
+      }
+      notice={
+        githubRefusal === undefined ? null : (
+          <CloudGitHubRefusal
+            environmentId={environmentId}
+            reason={githubRefusal}
+            repository={task?.project ?? row.project ?? null}
+          />
+        )
       }
       action={
         !finished ? (

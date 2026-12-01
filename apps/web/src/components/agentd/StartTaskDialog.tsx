@@ -42,8 +42,14 @@ import { ClaudeTrustDialog } from "./ClaudeTrustDialog";
 import { GitIdentitySetup } from "./GitIdentitySetup";
 import { BlockedTaskStart } from "./BlockedTaskStart";
 import { CloudWorkersSetup } from "./CloudWorkersSetup";
+import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import { InstallGitHubAppButton, isLibraosJobApi } from "./GitHubAppInstall";
-import { StartTaskCloud, useStartTaskCloud } from "./StartTaskCloud";
+import {
+  StartTaskCloud,
+  StartTaskGitHubAccess,
+  useStartTaskCloud,
+  useStartTaskGitHubRefusal,
+} from "./StartTaskCloud";
 import { PendingCloudKeyFiles } from "./PendingCloudKeyFiles";
 import { StartTaskOthers } from "./StartTaskOthers";
 import {
@@ -253,6 +259,7 @@ function StartTaskDialog({
     gatewayConnected,
     runOn: options.runOn,
   });
+  const githubRefusal = useStartTaskGitHubRefusal(cloud);
   const plan = useTaskPlan({
     threadRef,
     cwd,
@@ -304,11 +311,14 @@ function StartTaskDialog({
     keysMissing ||
     (cloud.waiting && cloud.unreachable) ||
     (cloud.enabled && !cloud.budgetValid);
-  const disabled = starting || drafting || offeredId !== null || !plan.ready;
+  const disabled =
+    starting || drafting || offeredId !== null || !plan.ready || githubRefusal.blocksStart;
   // A local task agentd saved but didn't dispatch: Retry dispatches it, never offering it again.
   const retryable =
     offeredId !== null && blocking === null && !cloud.enabled && worker !== null && canRetry;
   const missing = disabled && !starting && !drafting && offeredId === null ? plan.missing : null;
+  const githubId =
+    cloud.githubProblem !== null || githubRefusal.reason !== null ? `${id}-github` : undefined;
   // agentd's own refusal is raw CLI text: one plain line, the rest folded below it.
   const refusal = offeredId !== null && startError !== null ? refusalLine(startError) : null;
   const draftDisabled =
@@ -357,6 +367,9 @@ function StartTaskDialog({
       case "refused":
         setStartError(outcome.reason);
         return;
+      case "github-refused":
+        githubRefusal.report(outcome.reason);
+        return;
       case "untrusted":
         setUntrustedFolder(outcome.folder);
         return;
@@ -376,7 +389,11 @@ function StartTaskDialog({
         setOfferedId(outcome.task.id);
         setOfferedEarlier(outcome.task.earlier === true);
         setBlocking(outcome.task.blocking ?? null);
-        setStartError(outcome.task.note ?? gt("LibraOS Engine did not dispatch the task."));
+        if (outcome.task.cloudGitHubRefusal !== undefined) {
+          githubRefusal.report(outcome.task.cloudGitHubRefusal, true);
+        } else {
+          setStartError(outcome.task.note ?? gt("LibraOS Engine did not dispatch the task."));
+        }
         return;
       case "started":
         useRightPanelStore.getState().open(rightPanelHostRef(threadRef), "background-tasks");
@@ -391,6 +408,7 @@ function StartTaskDialog({
   function submit(replacing: string | null = null, trustClaudeFolder = false) {
     if (disabled) return;
     setStartError(null);
+    githubRefusal.clear();
     setPrivateFile(null);
     setUntrustedFolder(null);
     void plan.start(replacing, trustClaudeFolder).then((outcome) => {
@@ -483,6 +501,9 @@ function StartTaskDialog({
           {filled.goal.trim() !== "" ? <p className="text-sm">{filled.goal.trim()}</p> : null}
           {/* With the inputs open, the cloud section beside them has the install button. */}
           <TaskPlanSummary plan={{ ...plan, needsGitHubApp: plan.needsGitHubApp && !showInputs }} />
+          {!showInputs && githubRefusal.reason === null ? (
+            <StartTaskGitHubAccess cloud={cloud} id={githubId} />
+          ) : null}
           {plan.gitIdentityMissing && plan.gitIdentity.data !== null ? (
             <GitIdentitySetup
               environmentId={environmentId}
@@ -549,6 +570,8 @@ function StartTaskDialog({
                 cloud={cloud}
                 goal={filled.goal}
                 disabled={starting || drafting || offeredId !== null || !canStart}
+                githubId={githubId}
+                showGitHubAccess={githubRefusal.reason === null}
               />
               {!cloud.enabled && !cloud.waiting ? (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -603,7 +626,7 @@ function StartTaskDialog({
               <T>This connection cannot start LibraOS Engine tasks.</T>
             </p>
           )}
-          {startError !== null && (
+          {(startError !== null || githubRefusal.reason !== null) && (
             <OfferedCloudTask
               environmentId={environmentId}
               taskId={offeredId !== null && cloud.enabled && !offeredEarlier ? offeredId : null}
@@ -623,7 +646,15 @@ function StartTaskDialog({
                       : gt("Task {taskId} was offered but did not start.", { taskId: offeredId })}
                   </p>
                 )}
-                {offeredId !== null && blocking !== null && worker !== null ? (
+                {githubRefusal.reason !== null ? (
+                  <CloudGitHubRefusal
+                    id={githubId}
+                    environmentId={environmentId}
+                    reason={githubRefusal.reason}
+                    repository={cloud.setup?.project ?? null}
+                    onConnected={cloud.github.refresh}
+                  />
+                ) : offeredId !== null && blocking !== null && worker !== null ? (
                   <BlockedTaskStart
                     key={blocking.id}
                     environmentId={environmentId}
@@ -706,12 +737,12 @@ function StartTaskDialog({
                 ) : null}
                 {cloud.enabled &&
                 isLibraosJobApi(cloud.setup?.setupUrl) &&
-                /install the Cloud Workers GitHub App/.test(startError) ? (
+                /install the Cloud Workers GitHub App/.test(startError ?? "") ? (
                   <InstallGitHubAppButton />
                 ) : null}
                 {cloud.enabled &&
                 cloud.setup?.problem !== "setup" &&
-                /cloud configuration and account key file/.test(startError) ? (
+                /cloud configuration and account key file/.test(startError ?? "") ? (
                   <CloudWorkersSetup
                     environmentId={environmentId}
                     canConfigure={cloud.setup?.canConfigure === true}
@@ -752,7 +783,11 @@ function StartTaskDialog({
             <Button
               type="button"
               disabled={disabled}
-              aria-describedby={missing !== null ? `${id}-missing` : undefined}
+              aria-describedby={
+                [missing !== null ? `${id}-missing` : undefined, githubId]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
               onClick={() => submit()}
             >
               {cloud.enabled && outcomeUnknown ? (

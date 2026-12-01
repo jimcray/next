@@ -3590,6 +3590,7 @@
   "fbfe0670ec81534a": "Checking your LibraOS account…",
   "c010d6649a007125": "This version of LibraOS Engine could not take your choice about background workers, so they ask first. See Settings → Workers.",
   "e2db77e5b9643175": "Optional: link your LibraOS account to run tasks on Cloud Workers.",
+  "fe52cec33306562c": "Cloud Workers are set up.",
   "fb4516dffeebe159": "Done",
   "025538a612b475ea": "Skip",
   "9722370bdfc4896c": "Hand a task to a worker with a goal, a check and a budget, and keep working while it runs.",
@@ -3781,6 +3782,59 @@
   "d3005d337f16bbdc": "Let Claude Code work in {folder}?",
   "6c62d552e545baa3": "Claude Code hasn’t worked in this folder before. A worker can read, change and run files in it. Trust it only if you trust its contents. This is saved in Claude Code’s settings for this folder only.",
   "6bf889f29dcdea14": "Trust folder",
+  "a9997b92e2d87fc3": "Checking GitHub access…",
+  "5b4483fdd7a42413": "Couldn’t check GitHub access for Cloud Workers.",
+  "3d9ff1522d227a79": "Connect GitHub to run tasks on Cloud Workers.",
+  "96741455aaea65f6": "Your GitHub connection has expired or been revoked. Reconnect GitHub.",
+  "b6983822486b348f": "Your GitHub account needs write access to this repository.",
+  "bf99bd109a3cd995": "{login} needs write access to this repository on GitHub.",
+  "324583172d5ad223": "Cloud Workers couldn’t find this repository with your connected GitHub account.",
+  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
+  "2a391293f0f9ada7": [
+    "Connected as ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "a6ec915b472fe055": [
+    "Approve the GitHub connection in your browser. Check that the page shows",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "086b52dff1a5bcf3": "Open GitHub connection page",
+  "100b0fbb4ead9b51": "This connection can’t connect GitHub.",
+  "a22f5ebdf28daccb": "The GitHub connection code expired. Try again.",
+  "609f2bc05c4c241c": "GitHub connection was declined. You can try again.",
+  "d0025b276a5f45dc": "Couldn’t connect GitHub. Try again.",
+  "57c1ba3e5258175f": "Starting GitHub connection…",
+  "9634b45b11809121": "Reconnect GitHub",
+  "72ba9e9758802305": "Connect GitHub",
+  "c5cf620a637909bf": "Open repository on GitHub",
+  "7e72bce4f4242ac8": [
+    "GitHub: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " can push to ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -3795,10 +3849,21 @@
     }
   ],
   "efa55bbb1d3aa45e": "Review changes",
+  "582cb9672eeae3e4": "GitHub connected",
+  "55ac0bce7ae32518": [
+    "GitHub App installed on ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "2ba0ab6c04619f1d": "Install the GitHub App after connecting GitHub.",
+  "4ff5097251d6ca7f": "Install the GitHub App on each repository you want to use for cloud tasks.",
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "31f4af441a6854c9": [
     "Approve in your browser to turn on Cloud Workers. Check that the page shows",
     " ",
@@ -4353,7 +4418,6 @@
   "32b1f76f321a351e": "Git repository",
   "a9f14d01cdb4969e": "Git name and email",
   "22db8b503d3c3c3b": "Still needed: {items}",
-  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
   "ae8470f8ec58cfa1": "Couldn’t read this checkout’s origin for Cloud Workers. Retry, or choose Edit and turn off Run in the cloud to run this task here.",
   "576d127b20ad5743": "Couldn’t reach LibraOS Engine to check Cloud Workers. Retry, or choose Edit and turn off Run in the cloud to run this task here.",
   "a4aff358558707df": "This session has no project working directory.",

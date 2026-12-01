@@ -5,6 +5,7 @@ import {
   EnvironmentAuthorizationError,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type AgentdCloudPlan,
+  type AgentdCloudGitHubRefusal,
   type AgentdRunTasksOn,
   type AgentdCloudTaskInput,
   type AgentdTaskEstimate,
@@ -33,12 +34,14 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { CloudWorkersSetup } from "./CloudWorkersSetup";
+import { CloudGitHubAccess, useCloudGitHubAccess } from "./CloudGitHubAccess";
 import { GitHubAppNeeded, isLibraosJobApi } from "./GitHubAppInstall";
 import { rememberCloudKeyFiles } from "./rememberKeyFiles";
 import {
   autoBudget,
   budgetDollars,
   budgetMinutes,
+  cloudGitHubProblem,
   cloudPlanProblem,
   defaultCloudPlan,
   defaultModelAccess,
@@ -163,9 +166,15 @@ export function useStartTaskCloud(
   // Asked for the cloud while agentd hasn't said whether it can: never fall back to a local run.
   const waiting = requested && (unreachable || availability.data == null);
   const checkingBalance = enabled && billing.data === null && billing.error === null;
+  const checkGitHub =
+    enabled && setup.githubAvailable === true && !checkingBalance && setup.problem !== "setup";
+  const github = useCloudGitHubAccess(cwd, checkGitHub ? environmentId : null);
+  const githubProblem = cloudGitHubProblem(checkGitHub, github);
+  const legacyGitHub = setup?.githubAvailable !== true || github.data?.state === "unsupported";
   const input: CloudInput | null =
     enabled &&
     !checkingBalance &&
+    githubProblem === null &&
     budgetValid &&
     keysValid &&
     (setup.problem === null || setup.problem === "balance")
@@ -198,6 +207,9 @@ export function useStartTaskCloud(
     waiting,
     signedIn,
     checkingBalance,
+    github,
+    githubProblem,
+    legacyGitHub,
     setRequested,
     modelAccess,
     setModelAccess,
@@ -238,14 +250,59 @@ function WorkerLocation({ id, cloud }: { readonly id: string; readonly cloud: bo
   );
 }
 
+export function StartTaskGitHubAccess({
+  cloud,
+  id,
+}: {
+  readonly cloud: ReturnType<typeof useStartTaskCloud>;
+  readonly id?: string | undefined;
+}) {
+  return (
+    <CloudGitHubAccess
+      access={cloud.github.data}
+      problem={cloud.githubProblem}
+      environmentId={cloud.environmentId}
+      refresh={cloud.github.refresh}
+      id={id}
+    />
+  );
+}
+
+export function useStartTaskGitHubRefusal(cloud: ReturnType<typeof useStartTaskCloud>) {
+  const [refusal, setRefusal] = useState<{
+    readonly reason: AgentdCloudGitHubRefusal;
+    readonly checkedAt: number;
+    readonly recorded: boolean;
+  } | null>(null);
+  const active =
+    cloud.enabled &&
+    refusal !== null &&
+    (refusal.recorded ||
+      cloud.github.error !== null ||
+      cloud.legacyGitHub ||
+      cloud.github.dataUpdatedAt <= refusal.checkedAt);
+  return {
+    reason: active ? refusal.reason : null,
+    blocksStart: active && !cloud.legacyGitHub,
+    clear: () => setRefusal(null),
+    report: (reason: AgentdCloudGitHubRefusal, recorded = false) => {
+      setRefusal({ reason, checkedAt: cloud.github.dataUpdatedAt, recorded });
+    },
+  };
+}
+
 export function StartTaskCloud({
   cloud,
   disabled,
   goal,
+  githubId,
+  showGitHubAccess = true,
 }: {
   readonly cloud: ReturnType<typeof useStartTaskCloud>;
   readonly disabled: boolean;
   readonly goal: string;
+  readonly githubId?: string | undefined;
+  readonly showGitHubAccess?: boolean;
 }) {
   const gt = useGT();
   const locale = useLocale();
@@ -311,6 +368,8 @@ export function StartTaskCloud({
   };
   const subscriptionChoice = modelAccessChoices(cloud.subscription)[2];
   const libraosApp = isLibraosJobApi(setup.setupUrl);
+  const githubNamesRepository =
+    showGitHubAccess && cloud.githubProblem === null && cloud.github.data?.state === "ready";
 
   return (
     <div className="space-y-3">
@@ -336,18 +395,21 @@ export function StartTaskCloud({
       ) : null}
       {cloud.enabled && setup.project !== null ? (
         <div className="space-y-3 rounded-lg border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            <T>
-              Cloud repository: <Var>{setup.project}</Var>
-            </T>
-          </p>
+          {githubNamesRepository ? null : (
+            <p className="text-xs text-muted-foreground">
+              <T>
+                Cloud repository: <Var>{setup.project}</Var>
+              </T>
+            </p>
+          )}
+          {showGitHubAccess ? <StartTaskGitHubAccess cloud={cloud} id={githubId} /> : null}
           <p className="text-xs text-muted-foreground">
             <T>
               A cloud task delivers a branch in this repository, which you open with Review changes.
               It cannot open or comment on issues or pull requests, or reach other repositories.
             </T>
           </p>
-          {libraosApp && setup.problem !== "repository" ? (
+          {libraosApp && cloud.legacyGitHub && setup.problem !== "repository" ? (
             <GitHubAppNeeded repository={setup.project} />
           ) : null}
           {goalAsksBeyondCloudReach(goal) ? (

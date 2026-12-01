@@ -2,6 +2,8 @@ import {
   AgentdStartTaskInput,
   AgentdTaskSize,
   AgentdWorkerTool,
+  type AgentdCloudGitHubCheck,
+  type AgentdCloudGitHubRefusal,
   type AgentdCloudKeyFileCheck,
   type AgentdCloudModelAccess,
   type AgentdCloudPlan,
@@ -467,4 +469,30 @@ export function cloudOfferEnded(
 ): boolean {
   const state = rows?.find((row) => row.id === id)?.cloudState;
   return state !== null && state !== undefined && CLOUD_ENDED.has(state);
+}
+export type CloudGitHubProblem = AgentdCloudGitHubRefusal | "checking" | "unavailable";
+
+export function cloudGitHubProblem(
+  enabled: boolean,
+  check: {
+    readonly data: AgentdCloudGitHubCheck | null;
+    readonly error: string | null;
+    readonly isPending: boolean;
+  },
+): CloudGitHubProblem | null {
+  if (!enabled) return null;
+  if (check.error !== null) return "unavailable";
+  const state = check.data?.state;
+  switch (state) {
+    case "unsupported":
+      return null;
+    case "ready":
+      return check.isPending ? "checking" : null;
+    case "connected":
+      return "unavailable";
+    case undefined:
+      return "checking";
+    default:
+      return state;
+  }
 }

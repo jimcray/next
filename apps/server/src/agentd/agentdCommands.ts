@@ -225,6 +225,9 @@ export const agentdArgs = {
   cloudHelp: () => ["handoff", "offer", "--help"],
   cloudBalance: () => ["cloud", "balance", "--json"],
   cloudCommands: () => ["help", "cloud"],
+  cloudGitHubStatus: () => ["cloud", "github", "status", "--json"],
+  cloudGitHubAccess: (repository: string) => ["cloud", "github", "access", repository, "--json"],
+  cloudGitHubConnect: () => ["cloud", "github", "connect", "--json", "--no-browser"],
   // The Job API setup would send the key to; reads no key and writes nothing.
   cloudSetupTarget: () => ["cloud", "setup", "--dry-run", "--json"],
   // The account key goes on stdin only, to the Job API the user was shown.

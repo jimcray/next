@@ -3589,6 +3589,7 @@
   "fbfe0670ec81534a": "Checking your LibraOS account…",
   "c010d6649a007125": "이 버전의 LibraOS Engine은 백그라운드 워커에 대한 선택을 받을 수 없어 워커가 먼저 묻습니다. 설정 → 워커를 확인하세요.",
   "e2db77e5b9643175": "Optional: link your LibraOS account to run tasks on Cloud Workers.",
+  "fe52cec33306562c": "Cloud Workers are set up.",
   "fb4516dffeebe159": "완료",
   "025538a612b475ea": "Skip",
   "9722370bdfc4896c": "Hand a task to a worker with a goal, a check and a budget, and keep working while it runs.",
@@ -3780,6 +3781,59 @@
   "d3005d337f16bbdc": "Claude Code가 {folder}에서 작업하도록 허용할까요?",
   "6c62d552e545baa3": "Claude Code는 이 폴더에서 작업한 적이 없습니다. 워커는 이 폴더의 파일을 읽고, 변경하고, 실행할 수 있습니다. 내용을 신뢰하는 경우에만 신뢰하세요. 이 설정은 이 폴더에 대해서만 Claude Code 설정에 저장됩니다.",
   "6bf889f29dcdea14": "폴더 신뢰",
+  "a9997b92e2d87fc3": "GitHub 액세스를 확인하는 중…",
+  "5b4483fdd7a42413": "Cloud Workers의 GitHub 액세스를 확인할 수 없습니다.",
+  "3d9ff1522d227a79": "Cloud Workers에서 작업을 실행하려면 GitHub를 연결하세요.",
+  "96741455aaea65f6": "GitHub 연결이 만료되었거나 취소되었습니다. GitHub를 다시 연결하세요.",
+  "b6983822486b348f": "GitHub 계정에 이 저장소의 쓰기 권한이 필요합니다.",
+  "bf99bd109a3cd995": "{login} 계정에 GitHub의 이 저장소에 대한 쓰기 권한이 필요합니다.",
+  "324583172d5ad223": "연결된 GitHub 계정으로는 Cloud Workers가 이 저장소를 찾을 수 없습니다.",
+  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
+  "2a391293f0f9ada7": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " 계정으로 연결됨"
+  ],
+  "a6ec915b472fe055": [
+    "브라우저에서 GitHub 연결을 승인하세요. 페이지에 ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    " 코드가 표시되는지 확인하세요."
+  ],
+  "086b52dff1a5bcf3": "GitHub 연결 페이지 열기",
+  "100b0fbb4ead9b51": "이 연결에서는 GitHub를 연결할 수 없습니다.",
+  "a22f5ebdf28daccb": "GitHub 연결 코드가 만료되었습니다. 다시 시도하세요.",
+  "609f2bc05c4c241c": "GitHub 연결이 거부되었습니다. 다시 시도할 수 있습니다.",
+  "d0025b276a5f45dc": "GitHub를 연결할 수 없습니다. 다시 시도하세요.",
+  "57c1ba3e5258175f": "GitHub 연결을 시작하는 중…",
+  "9634b45b11809121": "GitHub 다시 연결",
+  "72ba9e9758802305": "GitHub 연결",
+  "c5cf620a637909bf": "GitHub에서 저장소 열기",
+  "7e72bce4f4242ac8": [
+    "GitHub: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " 계정이 ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "에 푸시할 수 있음"
+  ],
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -3794,10 +3848,20 @@
     }
   ],
   "efa55bbb1d3aa45e": "변경 사항 검토",
+  "582cb9672eeae3e4": "GitHub 연결됨",
+  "55ac0bce7ae32518": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "에 GitHub 앱이 설치되어 있습니다."
+  ],
+  "2ba0ab6c04619f1d": "GitHub를 연결한 후 GitHub 앱을 설치하세요.",
+  "4ff5097251d6ca7f": "클라우드 작업에 사용할 각 저장소에 GitHub 앱을 설치하세요.",
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "31f4af441a6854c9": [
     "Cloud Workers를 켜려면 브라우저에서 승인하세요. 페이지에 표시된 코드가",
     " ",
@@ -4352,7 +4416,6 @@
   "32b1f76f321a351e": "Git 저장소",
   "a9f14d01cdb4969e": "Git 이름과 이메일",
   "22db8b503d3c3c3b": "아직 필요: {items}",
-  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
   "ae8470f8ec58cfa1": "Cloud Workers용 이 체크아웃의 origin을 읽을 수 없습니다. 다시 시도하거나 “편집”을 선택해 “Run in the cloud”를 끄고 이 작업을 여기에서 실행하세요.",
   "576d127b20ad5743": "Cloud Workers를 확인하기 위해 LibraOS Engine에 연결할 수 없습니다. 다시 시도하거나 “편집”을 선택해 “Run in the cloud”를 끄고 이 작업을 여기에서 실행하세요.",
   "a4aff358558707df": "This session has no project working directory.",
