@@ -3961,7 +3961,7 @@
     },
     "."
   ],
-  "44399071f47473ad": "LibraOS Engine has no LibraOS key for the cloud on this computer. Set up Cloud Workers first; the knowledge base uses the same key.",
+  "44399071f47473ad": "이 컴퓨터의 LibraOS Engine에 클라우드용 LibraOS 키가 없습니다. 먼저 Cloud Workers를 설정하세요. 지식 베이스도 같은 키를 사용합니다.",
   "9f17031124090e6a": [
     "Your workspace refused LibraOS Engine's key. Check it on",
     " ",
@@ -3972,7 +3972,7 @@
     },
     "."
   ],
-  "0453210dd12ae13b": "Turn on the hosted knowledge base",
+  "0453210dd12ae13b": "호스팅된 지식 베이스 켜기",
   "44c5943127be4172": "LibraOS Engine uploads its ledger to your LibraOS workspace and keeps it in sync, so search and ask work from every machine. Nothing is uploaded until you confirm.",
   "83995a58e97fcdb3": "Counting what would be uploaded…",
   "f96c448df0c7844a": "First, LibraOS Engine counts what it would upload. Nothing is sent.",
@@ -4013,7 +4013,7 @@
   "a204c9c768bbe35e": "Show what will be uploaded",
   "b0f1e8b56f2b870c": "Uploading…",
   "cc655fbaadd0a330": "Upload and turn on",
-  "dca92e7785deff05": "Turn off the hosted knowledge base",
+  "dca92e7785deff05": "호스팅된 지식 베이스 끄기",
   "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
   "983bd4be2a54e4f2": [
     "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
@@ -4043,7 +4043,7 @@
   "6df08b9c8c8099fa": "Also delete the uploaded copy from my workspace",
   "6062f2becd0dc6f5": "Turn off and delete",
   "a780192787ba0339": "Turn off",
-  "d842eaac0b85cc07": "Hosted knowledge base",
+  "d842eaac0b85cc07": "호스팅된 지식 베이스",
   "decad7c0a5151baa": "원래 세션 환경",
   "f1276edb3a3928b3": "가져온 세션에서 에이전트가 생성했습니다. 이 값은 그 세션을 설명하며, 이 세션이 아닙니다.",
   "62943406f72629f7": "연결 확인 중…",
