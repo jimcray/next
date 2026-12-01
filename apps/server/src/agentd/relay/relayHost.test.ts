@@ -363,6 +363,7 @@ describe("relay host", () => {
     expect(pairing).toEqual({
       pairingUrl: "http://computer.example:3773/pair#token=one-time",
       viaRelay: false,
+      hosted: false,
     });
   });
 
