@@ -16,7 +16,7 @@ Ours (no upstream counterpart):
 
 - `apps/server/src/agentd/GatewayMcp.ts` (+ test) — Probe, `<state>/gateway-mcp.json` (endpoints and switches, no key), servers for a project, Connectors rows' data.
 - `apps/server/src/agentd/AgentdConnectors.ts` (+ test) — Gateway rows for Claude Code, Codex and opencode; scope `gateway` switches through GatewayMcp and cannot be removed.
-- `apps/server/src/gateway/CustomGateway.ts` — Probe on add and model refresh; forget on remove.
+- `apps/server/src/gateway/CustomGateway.ts` (+ test) — Probe on add, when a key is added and on model refresh; forget on remove.
 - `apps/server/src/gateway/LibraosGateway.ts` — Probe on connect and model refresh; forget on disconnect.
 - `packages/contracts/src/agentdCustomize.ts` — Connector scope `gateway` and the gateway's name.
 - `apps/web/src/components/agentd/CustomizeConnectors.tsx` — Gateway label, the gateway's name as the title, server name and a note in the detail.
@@ -25,6 +25,7 @@ Upstream files changed:
 
 - `packages/provider-core/src/server/mcpSession.ts` — `gatewayMcpServers` on the session config and `launchMcpServers`, gateway and plugin servers together for the agents handed servers.
 - `apps/server/src/orchestration-v2/ProviderSessionManager.ts` — Fills `gatewayMcpServers` for the thread's project when GatewayMcp is provided.
+- `apps/server/src/orchestration-v2/ProviderSessionManager.test.ts` — A GatewayMcp layer option and two tests: a launch gets its project's gateway servers, none without the service.
 - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts` — Gateway servers go into the query's `mcpServers` as `http`; Claude still skips plugins' remote servers.
 - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts` — Thread start, resume and fork read `launchMcpServers`.
 - `packages/provider-opencode/src/server/v2/adapter.ts` — The folder's added servers come from `launchMcpServers`.

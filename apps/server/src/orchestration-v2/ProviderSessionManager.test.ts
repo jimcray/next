@@ -42,6 +42,7 @@ import { HttpServer } from "effect/http";
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as GatewayMcp from "../agentd/GatewayMcp.ts";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
@@ -690,6 +691,7 @@ function layerTest(input: {
   readonly serverSettingsLayer?: ReturnType<typeof ServerSettings.layerTest>;
   readonly projectServiceLayer?: Layer.Layer<ProjectService.ProjectService>;
   readonly installationGateLayer?: Layer.Layer<ProviderInstallationGate.ProviderInstallationGate>;
+  readonly gatewayMcpLayer?: Layer.Layer<GatewayMcp.GatewayMcpService>;
 }) {
   const layerConfiguredEventSink =
     input.flakyReleaseWrites !== undefined
@@ -789,6 +791,7 @@ function layerTest(input: {
           input.installationGateLayer ?? ProviderInstallationGate.layer,
           ...(input.serverSettingsLayer === undefined ? [] : [input.serverSettingsLayer]),
           ...(input.projectServiceLayer === undefined ? [] : [input.projectServiceLayer]),
+          ...(input.gatewayMcpLayer === undefined ? [] : [input.gatewayMcpLayer]),
         ),
       ),
     ),
@@ -864,6 +867,11 @@ function runBrowserAccessScenario(input: {
   readonly projectExists?: boolean;
   readonly delegatedBy?: ThreadId;
   readonly enableAgentOrchestrationTools?: boolean;
+  readonly gatewayMcpLayer?: Layer.Layer<GatewayMcp.GatewayMcpService>;
+  /** Runs while the thread's stores are still open, with the config the launch got. */
+  readonly whileOpen?: (
+    config: McpProviderSession.McpProviderSessionConfig | undefined,
+  ) => Effect.Effect<void>;
 }) {
   return Effect.gen(function* () {
     const state = yield* Ref.make(emptyState);
@@ -906,6 +914,7 @@ function runBrowserAccessScenario(input: {
       yield* manager
         .open({ threadId, providerSessionId, modelSelection, runtimePolicy })
         .pipe(Effect.ignore);
+      if (input.whileOpen !== undefined) yield* input.whileOpen((yield* Ref.get(mcpConfigs))[0]);
     }).pipe(
       Effect.provide(
         layerTest({
@@ -913,6 +922,9 @@ function runBrowserAccessScenario(input: {
           idleTimeoutMs: 1_000,
           mcpConfigs,
           projectServiceLayer: layerProjectService,
+          ...(input.gatewayMcpLayer === undefined
+            ? {}
+            : { gatewayMcpLayer: input.gatewayMcpLayer }),
           serverSettingsLayer: ServerSettings.layerTest({
             enableAgentBrowserAccess: input.enableAgentBrowserAccess,
             enableAgentOrchestrationTools: input.enableAgentOrchestrationTools ?? true,
@@ -2915,6 +2927,57 @@ it.effect("ProviderSessionManagerV2 honors a project browser-access opt-out", ()
     });
     assert.isDefined(captured);
     assert.equal(captured?.browserToolsAvailable, false);
+  }),
+);
+
+it.effect("ProviderSessionManagerV2 gives a thread its project's gateway MCP servers", () =>
+  Effect.gen(function* () {
+    const asked: Array<ProjectId> = [];
+    let launched: Readonly<Record<string, McpProviderSession.PluginMcpServer>> | undefined;
+    const captured = yield* runBrowserAccessScenario({
+      enableAgentBrowserAccess: true,
+      projectOverride: true,
+      gatewayMcpLayer: Layer.mock(GatewayMcp.GatewayMcpService)({
+        servers: (projectId) =>
+          Effect.sync(() => {
+            asked.push(projectId);
+            return {
+              "libraos-gateway": {
+                url: "https://gateway.example/mcp",
+                headers: { Authorization: "Bearer k" },
+              },
+            };
+          }),
+      }),
+      whileOpen: (config) =>
+        Effect.gen(function* () {
+          // Read at each launch, not when the session opens, so a switch applies to the next one.
+          assert.deepStrictEqual(asked, []);
+          launched = yield* McpProviderSession.launchMcpServers(config);
+        }),
+    });
+    assert.isDefined(captured?.gatewayMcpServers);
+    assert.deepStrictEqual(launched, {
+      "libraos-gateway": {
+        url: "https://gateway.example/mcp",
+        headers: { Authorization: "Bearer k" },
+      },
+    });
+    assert.deepStrictEqual(asked, [
+      ProjectId.make("project-provider-session-manager-browser-access"),
+    ]);
+  }),
+);
+
+it.effect("ProviderSessionManagerV2 attaches no gateway MCP servers without the service", () =>
+  Effect.gen(function* () {
+    const captured = yield* runBrowserAccessScenario({
+      enableAgentBrowserAccess: true,
+      projectOverride: true,
+    });
+    assert.isDefined(captured);
+    assert.isUndefined(captured?.gatewayMcpServers);
+    assert.deepStrictEqual(yield* McpProviderSession.launchMcpServers(captured), {});
   }),
 );
 

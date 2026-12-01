@@ -23,8 +23,8 @@ in its name so that updates replace it in place.
 | Windows (x64)         | `LibraOS-Next-<version>-x64.exe`                    |
 | Linux (x64)           | `LibraOS-Next-x86_64.AppImage` or `…-amd64.deb`     |
 
-From 0.2.0 the app checks for a new release at launch and every four hours, and
-asks before installing it (Settings → About also has **Check for Updates**). On
+From 0.2.0 the app checks for a new release at launch and regularly after (see
+[Updating LibraOS Next](./updating.md)), and asks before installing it (Settings → About also has **Check for Updates**). On
 Windows and Linux it downloads and installs the update; on macOS it opens the
 release page, and you install the new version by hand. 0.1.10-agentd.8 and
 earlier do not check: install 0.2.0 by hand once.

@@ -228,6 +228,17 @@ describe("LibraOS account", () => {
     leftMinutes: 1600,
     monthEndsAt: "2026-10-01T00:00:00Z",
   };
+  const allowance = {
+    usedPercent: 12.5,
+    reservedPercent: 3,
+    leftPercent: 84.5,
+    availableNowPercent: 40,
+    windows: [
+      { name: "month", usedPercent: 12.5, resetsAt: plan.monthEndsAt },
+      { name: "7d", usedPercent: 0, resetsAt: null },
+      { name: "5h", usedPercent: 60, resetsAt: "2026-09-03T14:00:00Z" },
+    ],
+  } as const;
   const account = (next: Parameters<typeof nextLibraosReading>[1], previous = null) =>
     libraosLimitAccount(nextLibraosReading(previous, next, now), environment, libraosCopy());
 
@@ -279,6 +290,45 @@ describe("LibraOS account", () => {
     ] as const) {
       expect(account(shown)).toMatchObject({ creditUsd: credit, limits: { windows: [] } });
     }
+  });
+
+  it("groups percentage windows as one shared allowance and keeps credits separate", () => {
+    const sharedPlan = {
+      name: null,
+      includedMinutes: null,
+      usedMinutes: null,
+      reservedMinutes: null,
+      leftMinutes: null,
+      monthEndsAt: plan.monthEndsAt,
+      ...allowance,
+    };
+    expect(account({ ...setup, plan: sharedPlan })).toMatchObject({
+      creditUsd: 8.5,
+      limits: { windows: [] },
+      libraosAllowance: {
+        includesWorkerTime: true,
+        reservedPercent: 3,
+        windows: [...allowance.windows].reverse(),
+      },
+    });
+    expect(account({ ...setup, plan: { ...sharedPlan, windows: [] } })?.libraosAllowance).toEqual({
+      includesWorkerTime: true,
+      reservedPercent: 3,
+      windows: [{ name: "month", usedPercent: 12.5, resetsAt: plan.monthEndsAt }],
+    });
+  });
+
+  it("shows both the model allowance and a separate minutes meter for a Token Plan", () => {
+    expect(account({ ...setup, plan: { ...plan, ...allowance } })).toMatchObject({
+      libraosAllowance: {
+        includesWorkerTime: false,
+        reservedPercent: 3,
+        windows: [...allowance.windows].reverse(),
+      },
+      limits: {
+        windows: [{ id: "libraos-worker-minutes", amountText: "1,600 of 3,600 min left" }],
+      },
+    });
   });
 
   it("keeps the bar within 0 to 100 percent when usage passes the allowance", () => {

@@ -1163,10 +1163,11 @@ const plansBody = {
   plans: [
     {
       id: "personal",
-      name: "Personal",
-      price_usd: 20,
+      name: "Plus",
+      price_usd: 9,
       interval: "month",
-      summary: "For one person.",
+      summary: "Model use and Cloud Worker time included.",
+      allowance_usd: 4.5,
       state: "current",
     },
     {
@@ -1204,10 +1205,10 @@ it.effect("plans reads Console's plans with the connected key", () => {
       plans: [
         {
           id: "personal",
-          name: "Personal",
-          priceUsd: 20,
+          name: "Plus",
+          priceUsd: 9,
           interval: "month",
-          summary: "For one person.",
+          summary: "Model use and Cloud Worker time included.",
           state: "current",
         },
         {
@@ -1296,7 +1297,7 @@ it.effect("a key Console refuses fails plans with Console's message", () => {
   }).pipe(Effect.provide(layer));
 });
 
-it.effect("planCheckout returns Stripe's page for the plan chosen", () => {
+it.effect("planCheckout uses Plus's API id and returns Stripe's page", () => {
   const url = "https://checkout.stripe.com/c/pay/cs_test_plan";
   const { cloud, layer } = setup({ planCheckout: { status: 200, body: { url } } });
   return Effect.gen(function* () {
@@ -1304,12 +1305,12 @@ it.effect("planCheckout returns Stripe's page for the plan chosen", () => {
     const before = yield* Effect.flip(gateway.planCheckout("pro"));
     assert.strictEqual(before.message, "Connect the LibraOS Gateway to choose a plan.");
     yield* gateway.connect(GOOD_KEY);
-    assert.deepStrictEqual(yield* gateway.planCheckout("pro"), { url });
+    assert.deepStrictEqual(yield* gateway.planCheckout("personal"), { url });
     assert.deepStrictEqual(cloud.at(-1), {
       method: "POST",
       url: "/v1/plans/checkout",
       authorization: `Bearer ${GOOD_KEY}`,
-      body: JSON.stringify({ plan: "pro" }),
+      body: JSON.stringify({ plan: "personal" }),
     });
   }).pipe(Effect.provide(layer));
 });

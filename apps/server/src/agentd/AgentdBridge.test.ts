@@ -2,12 +2,14 @@ import * as NodeOS from "node:os";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import { AgentdCloudSetup } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
@@ -22,6 +24,8 @@ import {
   reserveRecord,
   submissionFingerprint,
 } from "./agentdCloudSubmissions.ts";
+
+const encodeCloudSetup = Schema.encodeEffect(AgentdCloudSetup);
 
 // Recorded from agentd v0.1.13 (`handoff list --json`, `handoff show ID --json`, `doctor --json`),
 // trimmed; unknown keys stay to show they are ignored.
@@ -1441,6 +1445,88 @@ describe("AgentdBridge", () => {
       yield* bridge.startTask(input);
       expect(ran).toEqual(["new", "handoff", "new", "handoff", "new", "handoff"]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("reads Cloud plan percentages with and without legacy worker minutes", () =>
+    Effect.gen(function* () {
+      const monthEndsAt = "2027-01-01T00:00:00Z";
+      const allowance = {
+        used_percent: 12.5,
+        reserved_percent: "3.0",
+        left_percent: 84.5,
+        available_now_percent: 40,
+        windows: [
+          { name: "5h", used_percent: 60, resets_at: "2026-12-01T05:00:00Z" },
+          { name: "7d", used_percent: 0, resets_at: null },
+          { name: "month", used_percent: 12.5, resets_at: monthEndsAt },
+        ],
+        month_ends_at: monthEndsAt,
+      };
+      let plan: unknown = allowance;
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        switch (input.args.slice(0, 2).join(" ")) {
+          case "version":
+            return Effect.succeed(output("agentd v0.1.13"));
+          case "handoff offer":
+            return Effect.succeed(output("usage: agentd handoff offer [--cloud]"));
+          case "help cloud":
+            return Effect.succeed(output("usage: agentd cloud sync | balance"));
+          case "cloud balance":
+            return Effect.succeed(output(JSON.stringify({ available_usd: 2, plan })));
+          default:
+            return Effect.die("unexpected command");
+        }
+      });
+      const setup = bridge.cloudSetup({ cwd: null, includeBalance: true });
+      const expected = {
+        usedPercent: 12.5,
+        reservedPercent: 3,
+        leftPercent: 84.5,
+        availableNowPercent: 40,
+        windows: [
+          { name: "5h", usedPercent: 60, resetsAt: "2026-12-01T05:00:00Z" },
+          { name: "7d", usedPercent: 0, resetsAt: null },
+          { name: "month", usedPercent: 12.5, resetsAt: monthEndsAt },
+        ],
+        monthEndsAt,
+      };
+      const wire = yield* encodeCloudSetup(yield* setup);
+      expect(wire).toMatchObject({
+        balanceUsd: 2,
+        plan: { ...expected, includedMinutes: null },
+      });
+
+      plan = { ...allowance, worker_minutes_included: 300, worker_minutes_left: 200 };
+      expect(yield* setup).toMatchObject({
+        plan: { ...expected, includedMinutes: 300, leftMinutes: 200 },
+      });
+      plan = { used_percent: 0, windows: "unknown" };
+      expect(yield* setup).toMatchObject({ plan: { usedPercent: 0, windows: [] } });
+
+      plan = {
+        used_percent: -3,
+        left_percent: "unknown",
+        available_now_percent: 102,
+        month_ends_at: "soon",
+        windows: [
+          null,
+          { name: "day", used_percent: 5 },
+          { name: "5h", used_percent: false },
+          { name: "7d", used_percent: "5.5", resets_at: "soon" },
+        ],
+      };
+      expect(yield* setup).toMatchObject({
+        balanceUsd: 2,
+        plan: {
+          usedPercent: null,
+          reservedPercent: null,
+          leftPercent: null,
+          availableNowPercent: null,
+          monthEndsAt: null,
+          windows: [{ name: "7d", usedPercent: 5.5, resetsAt: null }],
+        },
+      });
+    }),
   );
 
   it.effect("offers cloud jobs against origin and passes only absolute key file paths", () =>
