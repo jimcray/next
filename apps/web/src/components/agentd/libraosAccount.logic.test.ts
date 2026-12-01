@@ -124,6 +124,25 @@ describe("libraosPlan", () => {
       kind: "active",
     });
   });
+
+  it("uses the current plan's catalogue name while the balance still has an older name", () => {
+    const currentPlans = plans({
+      current: "personal",
+      plans: [
+        {
+          id: "personal",
+          name: "Plus",
+          priceUsd: 9,
+          interval: "month",
+          summary: "Model use and Cloud Worker time included.",
+          state: "current",
+        },
+      ],
+    });
+    expect(
+      libraosPlan(credits({ plan: { name: "Personal", overage: true } }), read(currentPlans)),
+    ).toEqual({ kind: "named", name: "Plus" });
+  });
 });
 
 describe("libraosPlansList", () => {

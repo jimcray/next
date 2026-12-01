@@ -3,7 +3,7 @@
 - `packages/shared/src/usageLimits.ts` — Maps LibraOS allowance windows alongside any separate worker minutes meter.
 - `packages/shared/src/usageLimits.test.ts` — Covers percentage-only, minutes-only and hybrid balances.
 - `apps/web/src/components/usage/UsageLimitsPooled.tsx` — Renders the LibraOS plan allowance above its separate worker minutes and credit balance.
-- `apps/web/src/components/usage/UsageLimitsPooled.browser.test.tsx` — Exercises the displayed allowance, resets and separate minutes.
+- `apps/web/src/components/usage/UsageLimitsPooled.browser.test.tsx` — Exercises the allowance, resets and worker minutes in percentage-only, minutes-only and hybrid readings.
 - `apps/web/src/i18n/translations/de.json` — Translates the allowance and current-plan labels into German.
 - `apps/web/src/i18n/translations/en.json` — Registers the allowance and current-plan labels.
 - `apps/web/src/i18n/translations/es.json` — Translates the allowance and current-plan labels into Spanish.

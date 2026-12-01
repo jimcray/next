@@ -71,21 +71,23 @@ export type LibraosPlan =
   | { readonly kind: "named"; readonly name: string };
 
 /**
- * The account's plan: named by the balance or by Console's plans, "none" only once the plans read
+ * The account's plan: named by Console's plans or by the balance, "none" only once the plans read
  * says so (an older Console with no plans sells none). A plan can be active without a display name.
  */
 export function libraosPlan(
   balance: Pick<LibraosGatewayCredits, "plan"> | null,
   plans: Read<LibraosGatewayPlans>,
 ): LibraosPlan {
-  if (balance?.plan) return { kind: "named", name: balance.plan.name };
   const data = plans.data;
+  const current =
+    data?.plans.find((plan) => plan.id === data.current) ??
+    data?.plans.find((plan) => plan.state === "current");
+  if (current !== undefined) return { kind: "named", name: current.name };
+  if (balance?.plan) return { kind: "named", name: balance.plan.name };
   if (data === null) {
     if (plans.isSuccess) return { kind: "none" };
     return plans.error === null ? { kind: "reading" } : { kind: "failed", error: plans.error };
   }
-  const current = data.plans.find((plan) => plan.id === data.current || plan.state === "current");
-  if (current !== undefined) return { kind: "named", name: current.name };
   return data.current === null ? { kind: "none" } : { kind: "active" };
 }
 
