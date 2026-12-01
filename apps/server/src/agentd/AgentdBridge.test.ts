@@ -1,5 +1,6 @@
 import * as NodeOS from "node:os";
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import { AgentdCloudSetup } from "@t3tools/contracts";
@@ -9,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
@@ -137,8 +139,28 @@ const makeBridge = (env: NodeJS.ProcessEnv, run: ProcessRunner.ProcessRunner["Se
     Effect.provideService(ProcessRunner.ProcessRunner, { run }),
     Effect.provideService(BackgroundPolicy.BackgroundPolicy, backgroundPolicy),
     Effect.provideService(HostProcess.Environment, env),
-    Effect.provide(NodeServices.layer),
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
   );
+
+const HOSTED_JOB_API = "https://cloud-api.libraos.com";
+const CLOUD_SETUP_HELP = "usage: agentd cloud balance | setup [--url URL] [--key-file FILE|-]";
+
+const githubEngine = (input: ProcessRunner.ProcessRunInput, hosted = HOSTED_JOB_API) => {
+  switch (input.args.join(" ")) {
+    case "version":
+      return output("agentd v0.1.20");
+    case "handoff offer --help":
+      return output("usage: agentd handoff offer [--cloud]");
+    case "help cloud":
+      return output(`${CLOUD_SETUP_HELP}\n  github connect | status | access`);
+    case "cloud setup --dry-run --json":
+      return output(JSON.stringify({ url: hosted }));
+    case "remote get-url -- origin":
+      return output("git@github.com:Acme/App.git");
+    default:
+      return null;
+  }
+};
 
 // agentd's cloud submission records as `pin list/add --session` and `find` keep them, and the
 // handoffs its offers created, for tests that cross several Starts.
@@ -1447,6 +1469,155 @@ describe("AgentdBridge", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("checks the hosted account and checkout's GitHub access through Engine JSON", () =>
+    Effect.gen(function* () {
+      const repo = "acme/app";
+      const platform = yield* HostProcess.Platform;
+      const cwd = platform === "win32" ? "C:\\work\\app" : "/work/app";
+      let answer = output("");
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        const common = githubEngine(input);
+        if (common !== null) return Effect.succeed(common);
+        switch (input.args.join(" ")) {
+          case "cloud github status --json":
+          case "cloud github access acme/app --json":
+            return Effect.succeed(answer);
+          default:
+            return Effect.die(`unexpected Engine call ${input.args.join(" ")}`);
+        }
+      });
+      expect(yield* bridge.cloudSetup({ cwd, includeBalance: false })).toMatchObject({
+        githubAvailable: true,
+        project: repo,
+      });
+
+      const status = bridge.cloudGitHubCheck({ cwd: null });
+      answer = output('{"connected":false,"github_login":"","revoked":false}');
+      expect(yield* status).toMatchObject({ state: "not_connected" });
+      answer = output('{"connected":true,"github_login":"octo","revoked":true}');
+      expect(yield* status).toMatchObject({ state: "token_revoked", login: "octo" });
+      answer = output(
+        '{"connected":true,"github_login":"octo-org_emu","revoked":false,"token":"not-a-client-field"}',
+      );
+      expect(yield* status).toEqual({ state: "connected", login: "octo-org_emu" });
+
+      const access = bridge.cloudGitHubCheck({ cwd });
+      const installUrl = "https://github.com/apps/libraos/installations/new";
+      for (const reason of [
+        "not_connected",
+        "token_revoked",
+        "no_push",
+        "not_found",
+        "app_not_installed",
+      ]) {
+        const login = reason === "not_connected" ? "" : "octo";
+        answer = output(
+          JSON.stringify({
+            authorized: false,
+            reason,
+            github_login: login,
+            app_installed: false,
+            install_url: installUrl,
+          }),
+        );
+        expect(yield* access).toEqual({
+          state: reason,
+          repository: repo,
+          login: login || null,
+          installUrl,
+        });
+      }
+      answer = output(
+        '{"authorized":true,"github_login":"octo","app_installed":false,"install_url":"https://fake.example/login"}',
+      );
+      expect(yield* access).toEqual({
+        state: "app_not_installed",
+        repository: repo,
+        login: "octo",
+        installUrl: null,
+      });
+      answer = output('{"authorized":true,"github_login":"octo","app_installed":true}');
+      expect(yield* access).toEqual({ state: "ready", repository: repo, login: "octo" });
+      answer = {
+        ...output("", 1),
+        stderr:
+          "cloud github access: github_unsupported: this Cloud does not provide the GitHub connection API (HTTP 404)",
+      };
+      expect(yield* access).toEqual({ state: "unsupported" });
+      answer = { ...output("", 1), stderr: "remote returned 503: token-not-for-client" };
+      expect(yield* Effect.flip(access)).toMatchObject({
+        message: "LibraOS Engine couldn’t check GitHub access.",
+      });
+    }),
+  );
+
+  it.effect("does not start or probe GitHub on older Engines or custom Job APIs", () =>
+    Effect.gen(function* () {
+      for (const old of [true, false]) {
+        const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+          if (old && input.args.join(" ") === "help cloud")
+            return Effect.succeed(output(CLOUD_SETUP_HELP));
+          const common = githubEngine(input, old ? HOSTED_JOB_API : "https://jobs.example.com");
+          return common === null
+            ? Effect.die(`unexpected Engine call ${input.args.join(" ")}`)
+            : Effect.succeed(common);
+        });
+        expect(yield* bridge.cloudSetup({ cwd: null, includeBalance: false })).not.toHaveProperty(
+          "githubAvailable",
+        );
+        expect(yield* bridge.cloudGitHubCheck({ cwd: null })).toEqual({ state: "unsupported" });
+        expect(yield* Effect.flip(bridge.cloudGitHubConnect())).toMatchObject({
+          message: "This Cloud Workers setup can’t connect GitHub.",
+        });
+      }
+    }),
+  );
+
+  it.effect(
+    "forwards the GitHub verification code while the fake Engine is waiting, then reads each terminal state",
+    () =>
+      Effect.gen(function* () {
+        const url = "https://console.libraos.com/github/connect/ghc_fake";
+        const pending = JSON.stringify({ state: "pending", url, code: "ABCD-1234" }) + "\n";
+        const encoder = new TextEncoder();
+        const finalStates = [
+          [
+            { state: "connected", github_login: "octo", token: "not-a-client-field" },
+            { state: "connected", login: "octo" },
+          ],
+          [{ state: "denied", reason: "private reason" }, { state: "denied" }],
+          [{ state: "expired" }, { state: "expired" }],
+          [{ state: "failed" }, { state: "failed" }],
+        ] as const;
+        let final = yield* Deferred.make<string>();
+        const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+          const common = githubEngine(input);
+          if (common !== null) return Effect.succeed(common);
+          if (input.args.join(" ") !== "cloud github connect --json --no-browser")
+            return Effect.die(`unexpected Engine call ${input.args.join(" ")}`);
+          return Effect.sync(() => {
+            input.onStdoutChunk?.(encoder.encode(pending.slice(0, 17)));
+            input.onStdoutChunk?.(encoder.encode(pending.slice(17)));
+          }).pipe(
+            Effect.andThen(Deferred.await(final)),
+            Effect.map((terminal) => output(pending + terminal, 1)),
+          );
+        });
+        for (const [terminal, expected] of finalStates) {
+          final = yield* Deferred.make<string>();
+          const first = yield* bridge.cloudGitHubConnect();
+          expect(first).toMatchObject({ state: "pending", url, code: "ABCD-1234" });
+          if (first.state !== "pending") return yield* Effect.die("missing verification code");
+          expect(yield* bridge.cloudGitHubConnect()).toEqual(first);
+          const waiting = yield* Effect.forkChild(
+            bridge.cloudGitHubWait({ attempt: first.attempt }),
+          );
+          yield* Deferred.succeed(final, JSON.stringify(terminal));
+          expect(yield* Fiber.join(waiting)).toEqual(expected);
+        }
+      }),
+  );
+
   it.effect("reads Cloud plan percentages with and without legacy worker minutes", () =>
     Effect.gen(function* () {
       const monthEndsAt = "2027-01-01T00:00:00Z";
@@ -2291,6 +2462,17 @@ describe("AgentdBridge", () => {
       yield* Effect.flip(bridge.startTask(input));
       expect(keys()).toHaveLength(3);
       expect(new Set(keys()).size).toBe(1);
+
+      ledger = cloudLedger();
+      for (const reason of ["not_connected", "token_revoked", "no_push", "app_not_installed"]) {
+        offerSays = `error: ${reason}: private Engine details. Nothing was held or submitted`;
+        const refused = yield* Effect.flip(
+          bridge.startTask({ ...input, goal: `Refused ${reason}` }),
+        );
+        expect(refused).toMatchObject({ cloudGitHubRefusal: reason });
+        expect(refused.message).not.toContain("private Engine details");
+        expect(refused).not.toHaveProperty("outcomeUnknown");
+      }
 
       // A first Start whose session join fails offered nothing: a different draft just replaces it.
       ledger = cloudLedger();

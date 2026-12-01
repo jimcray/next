@@ -7,6 +7,7 @@ export function BackgroundTaskCard(props: {
   readonly title: string;
   readonly summary: ReactNode;
   readonly action?: ReactNode;
+  readonly notice?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -34,6 +35,7 @@ export function BackgroundTaskCard(props: {
           </div>
         </CollapsiblePanel>
       </Collapsible>
+      {props.notice ? <div className="border-t border-border/60 p-2.5">{props.notice}</div> : null}
     </li>
   );
 }

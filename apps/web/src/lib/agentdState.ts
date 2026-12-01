@@ -299,6 +299,16 @@ export function useAgentdCloudSetup(
   );
 }
 
+export function useAgentdCloudGitHub(cwd: string | null, target: EnvironmentId | null) {
+  const environmentId = useAgentdEnvironment(target);
+  return useEnvironmentQuery(
+    environmentId === null
+      ? null
+      : agentdEnvironment.cloudGitHubCheck({ environmentId, input: { cwd } }),
+    useMessages(),
+  );
+}
+
 /** Whose key a chosen Cloud Workers key file holds, and whether others can read it. */
 export function useAgentdCloudKeyFile(path: string | null, target: EnvironmentId) {
   const environmentId = useAgentdEnvironment(target);

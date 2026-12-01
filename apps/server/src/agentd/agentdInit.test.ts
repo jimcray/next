@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -164,7 +165,7 @@ function makeInit(
     Effect.provideService(PtyAdapter.PtyAdapter, pty),
     Effect.provideService(HostProcess.Environment, { AGENTD_BIN: process.execPath }),
     Effect.provideService(HostProcess.HomeDirectory, "/home/a"),
-    Effect.provide(NodeServices.layer),
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
   );
   return { service, spawned };
 }

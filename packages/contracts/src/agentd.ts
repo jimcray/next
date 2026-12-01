@@ -11,6 +11,15 @@ export type AgentdHandoffId = typeof AgentdHandoffId.Type;
 export const AgentdWorkerTool = Schema.Literals(["claude", "codex", "opencode"]);
 export type AgentdWorkerTool = typeof AgentdWorkerTool.Type;
 
+export const AgentdCloudGitHubRefusal = Schema.Literals([
+  "not_connected",
+  "token_revoked",
+  "no_push",
+  "not_found",
+  "app_not_installed",
+]);
+export type AgentdCloudGitHubRefusal = typeof AgentdCloudGitHubRefusal.Type;
+
 export class AgentdNotFoundError extends Schema.TaggedError<AgentdNotFoundError>()(
   "AgentdNotFoundError",
   /** bundled: the desktop app carries agentd, so it is never something to install separately. */
@@ -29,6 +38,7 @@ export class AgentdCommandError extends Schema.TaggedError<AgentdCommandError>()
     replaceSubmission: Schema.optionalKey(Schema.String),
     /** A credential file of the user's that others can read; the app can make it private. */
     privateFile: Schema.optionalKey(Schema.String),
+    cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
     /** The BYOK key field whose file holds the other provider's key; only to a host-file reader. */
     wrongKeyFile: Schema.optionalKey(Schema.Literals(["anthropic", "openai"])),
     /** The folder Claude Code hasn't been allowed to work in; Start asks before trusting it. */
@@ -187,6 +197,7 @@ export const AgentdHandoffShowJson = Schema.Struct({
         total_usd: NullableNumber,
         note: NullableString,
         result: NullableString,
+        reason: NullableString,
       }),
     ),
   ),
@@ -462,6 +473,7 @@ export const AgentdTask = Schema.Struct({
       totalUsd: Schema.NullOr(Schema.Number),
       /** The job failed because the Job API's GitHub App can't reach the repository. */
       problem: Schema.optionalKey(Schema.Literals(["repository"])),
+      githubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
       /** The task's own PR, else GitHub's compare page for its pushed branch; null without either. */
       pullRequest: Schema.optionalKey(
         Schema.NullOr(Schema.Struct({ url: Schema.String, number: Schema.NullOr(Schema.Number) })),
@@ -577,6 +589,7 @@ export const AgentdStartTaskResult = Schema.Struct({
   /** Why dispatch failed; the task stays offered in agentd. */
   note: Schema.NullOr(Schema.String),
   blocking: Schema.optionalKey(AgentdBlockingTask),
+  cloudGitHubRefusal: Schema.optionalKey(AgentdCloudGitHubRefusal),
   /** The task is an earlier cloud submission agentd found; nothing from this Start was sent. */
   earlier: Schema.optionalKey(Schema.Boolean),
 });
@@ -679,6 +692,61 @@ export const AgentdCloudSetupInput = Schema.Struct({
   includeBalance: Schema.Boolean,
 });
 export type AgentdCloudSetupInput = typeof AgentdCloudSetupInput.Type;
+
+export const AgentdCloudGitHubCheckInput = Schema.Struct({ cwd: Schema.NullOr(AbsolutePath) });
+export type AgentdCloudGitHubCheckInput = typeof AgentdCloudGitHubCheckInput.Type;
+
+export const LIBRAOS_GITHUB_APP_INSTALL_URL = "https://github.com/apps/libraos/installations/new";
+
+export const AgentdCloudGitHubCheck = Schema.Union([
+  Schema.Struct({ state: Schema.Literal("unsupported") }),
+  Schema.Struct({ state: Schema.Literal("connected"), login: Schema.String }),
+  Schema.Struct({
+    state: Schema.Literal("ready"),
+    login: Schema.String,
+    repository: Schema.String,
+  }),
+  Schema.Struct({
+    state: AgentdCloudGitHubRefusal,
+    repository: Schema.NullOr(Schema.String),
+    login: Schema.NullOr(Schema.String),
+    installUrl: Schema.NullOr(Schema.Literal(LIBRAOS_GITHUB_APP_INSTALL_URL)),
+  }),
+]);
+export type AgentdCloudGitHubCheck = typeof AgentdCloudGitHubCheck.Type;
+
+export const AgentdCloudGitHubConnectResult = Schema.Union([
+  Schema.Struct({ state: Schema.Literal("connected"), login: Schema.String }),
+  Schema.Struct({ state: Schema.Literals(["denied", "expired", "failed"]) }),
+]);
+export type AgentdCloudGitHubConnectResult = typeof AgentdCloudGitHubConnectResult.Type;
+
+export const AgentdCloudGitHubConnectInput = Schema.Struct({
+  attempt: Schema.String.check(Schema.isUUID()),
+});
+export type AgentdCloudGitHubConnectInput = typeof AgentdCloudGitHubConnectInput.Type;
+
+export const AgentdCloudGitHubPending = Schema.Struct({
+  state: Schema.Literal("pending"),
+  url: Schema.String.check(
+    Schema.isPattern(/^https:\/\/console\.libraos\.com\/github\/connect\/ghc_[a-z\d_-]{1,128}$/i),
+  ),
+  code: Schema.String.check(Schema.isPattern(/^[A-Z\d]{4}-[A-Z\d]{4}$/)),
+});
+
+export const AgentdCloudGitHubConnect = Schema.Union([
+  Schema.Struct({
+    ...AgentdCloudGitHubPending.fields,
+    attempt: AgentdCloudGitHubConnectInput.fields.attempt,
+  }),
+  AgentdCloudGitHubConnectResult,
+]);
+export type AgentdCloudGitHubConnect = typeof AgentdCloudGitHubConnect.Type;
+
+export function isLibraosJobApi(url: string | null | undefined): boolean {
+  return url != null && url.replace(/\/+$/, "") === "https://cloud-api.libraos.com";
+}
+
 /** One plan's credential as agentd reports it; the app never opens the file. */
 export const AgentdCloudPlanState = Schema.Struct({
   /** The installed agentd takes this plan's jobs. */
@@ -733,6 +801,8 @@ export const AgentdCloudSetup = Schema.Struct({
   canConfigure: Schema.optionalKey(Schema.Boolean),
   /** The Job API `cloud setup` sends the account key to; null when agentd didn't say. */
   setupUrl: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  /** The hosted Job API and Engine can check the account's GitHub connection. */
+  githubAvailable: Schema.optionalKey(Schema.Boolean),
   /** Null when this agentd has no subscription jobs or the balance was not read. */
   subscription: Schema.optionalKey(Schema.NullOr(AgentdCloudSubscription)),
   project: Schema.NullOr(Schema.String),

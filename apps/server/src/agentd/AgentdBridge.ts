@@ -22,6 +22,11 @@ import {
   type AgentdCloudReview,
   type AgentdCloudReviewInput,
   type AgentdCloudSetupInput,
+  type AgentdCloudGitHubCheck,
+  type AgentdCloudGitHubCheckInput,
+  type AgentdCloudGitHubConnect,
+  type AgentdCloudGitHubConnectInput,
+  type AgentdCloudGitHubConnectResult,
   type AgentdCloudConfigureInput,
   type AgentdCloudConfigured,
   type AgentdCloudKeyFileCheck,
@@ -137,6 +142,13 @@ export class AgentdBridge extends Context.Service<
     readonly cloudSetup: (
       input: AgentdCloudSetupInput,
     ) => Effect.Effect<AgentdCloudSetup, AgentdError>;
+    readonly cloudGitHubCheck: (
+      input: AgentdCloudGitHubCheckInput,
+    ) => Effect.Effect<AgentdCloudGitHubCheck, AgentdError>;
+    readonly cloudGitHubConnect: () => Effect.Effect<AgentdCloudGitHubConnect, AgentdError>;
+    readonly cloudGitHubWait: (
+      input: AgentdCloudGitHubConnectInput,
+    ) => Effect.Effect<AgentdCloudGitHubConnectResult, AgentdError>;
     readonly cloudReview: (
       input: AgentdCloudReviewInput,
     ) => Effect.Effect<AgentdCloudReview, AgentdError>;
@@ -1182,6 +1194,9 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       return { output: (yield* run(argv, { stdin: `${ticket[0]}\n` })).trim() };
     }),
     cloudSetup: cloud.cloudSetup,
+    cloudGitHubCheck: cloud.github.check,
+    cloudGitHubConnect: cloud.github.start,
+    cloudGitHubWait: cloud.github.wait,
     cloudReview,
     cloudConfigure: cloud.cloudConfigure,
     cloudKeyFile,

@@ -3,6 +3,7 @@ import {
   AgentdCloudKeyFile,
   AgentdCloudPlanWindowName,
   AgentdCommandError,
+  isLibraosJobApi,
   type AgentdCloudConfigureInput,
   type AgentdCloudConfigured,
   type AgentdCloudPlanState,
@@ -31,10 +32,12 @@ import {
   stateDraft,
   submissionSession,
 } from "./agentdCloudSubmissions.ts";
+import { makeCloudGitHub } from "./agentdCloudGitHub.ts";
 import { agentdArgs } from "./agentdCommands.ts";
 import {
   CLOUD_REASONS,
   cloudFailureReason,
+  cloudGitHubRefusal,
   cloudReason,
   cloudSetupProblem,
   cloudSetupReason,
@@ -267,7 +270,12 @@ function commandError(message: string, notSetUp = false) {
 function offerError(message: string, notSetUp = false): AgentdCommandError {
   if (notSetUp) return commandError(CLOUD_REASONS.setup, true);
   const problem = cloudSetupProblem(message);
-  return commandError(cloudReason(message) ?? CLOUD_REASONS.submit, problem === "setup");
+  const github = cloudGitHubRefusal(message);
+  return new AgentdCommandError({
+    message: cloudReason(message) ?? CLOUD_REASONS.submit,
+    notSetUp: problem === "setup",
+    ...(github === null ? {} : { cloudGitHubRefusal: github }),
+  });
 }
 
 const unknownOutcome = (message = UNKNOWN_OUTCOME) =>
@@ -344,12 +352,17 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
       ),
     { capacity: 16, timeToLive: (exit) => (Exit.isSuccess(exit) ? "Infinity" : 0) },
   );
-  // `cloud setup` (v0.1.15) is listed in `agentd help cloud`; an agentd without it fails or omits it.
-  const setupCommand = yield* Cache.makeWith(
+  const cloudCommands = yield* Cache.makeWith(
     ([command]: readonly [string, string]) =>
       run(agentdArgs.cloudCommands(), { command, jsonOnFailure: true }).pipe(
-        Effect.map((help) => /(?:^|[\s|])setup \[[^\n]*--key-file\b/u.test(help)),
-        Effect.orElseSucceed(() => false),
+        Effect.filterOrFail(
+          (help) => /usage/i.test(help),
+          () => commandError("LibraOS Engine did not answer the cloud command probe."),
+        ),
+        Effect.map((help) => ({
+          setup: /(?:^|[\s|])setup \[[^\n]*--key-file\b/u.test(help),
+          github: /(?:^|[\s[|])github(?=[\s|\]]|$)/u.test(help),
+        })),
       ),
     { capacity: 16, timeToLive: (exit) => (Exit.isSuccess(exit) ? "Infinity" : 0) },
   );
@@ -438,6 +451,24 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
   const originProject = (cwd: string) =>
     readOrigin(cwd).pipe(Effect.map((project) => project ?? null));
 
+  const github = yield* makeCloudGitHub({
+    command: Effect.gen(function* () {
+      const found = yield* cloudAgentd;
+      if (found === null) return null;
+      const { command, version } = found;
+      const commands = yield* Cache.get(cloudCommands, [command, version]);
+      if (!commands.github) return null;
+      const destination = yield* setupDestination(command);
+      if (destination === null)
+        return yield* commandError(
+          "LibraOS Engine couldn’t tell which Cloud Workers service it uses.",
+        );
+      return isLibraosJobApi(destination) ? command : null;
+    }),
+    readOrigin,
+    runProcess,
+  });
+
   const cloudSetup = Effect.fn("AgentdCloud.setup")(function* ({
     cwd,
     includeBalance,
@@ -450,12 +481,17 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     const { command, version, features } = found;
     const origin = cwd === null ? null : yield* readOrigin(cwd);
     const project = origin ?? null;
-    const canConfigure = yield* Cache.get(setupCommand, [command, version]);
+    const commands = yield* Cache.get(cloudCommands, [command, version]).pipe(Effect.option);
+    const canConfigure = commands._tag === "Some" && commands.value.setup;
+    const setupUrl = canConfigure ? yield* setupDestination(command) : null;
     const base = {
       supported: true,
       canConfigure,
-      setupUrl: canConfigure ? yield* setupDestination(command) : null,
+      setupUrl,
       subscription: null,
+      ...(commands._tag === "Some" && commands.value.github && isLibraosJobApi(setupUrl)
+        ? { githubAvailable: true }
+        : {}),
     };
     if (origin === undefined) return { ...emptySetup, ...base, checkoutUnknown: true };
     if ((cwd !== null && project === null) || !includeBalance)
@@ -490,7 +526,13 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     if (secret === "" || /[\r\n\0]/.test(secret))
       return yield* commandError("Paste the account key on one line.");
     const found = yield* cloudAgentd;
-    if (found === null || !(yield* Cache.get(setupCommand, [found.command, found.version])))
+    if (
+      found === null ||
+      !(yield* Cache.get(cloudCommands, [found.command, found.version]).pipe(
+        Effect.map((commands) => commands.setup),
+        Effect.orElseSucceed(() => false),
+      ))
+    )
       return yield* commandError(UPGRADE_SETUP);
     // agentd never prints the key; the reason is scrubbed of it all the same.
     const scrub = (message: string) => message.split(secret).join("[redacted]");
@@ -777,10 +819,12 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
             );
           if (found !== null) {
             const handoff = found.handoff;
+            const github = said === null ? null : cloudGitHubRefusal(said);
             return remember(submission, handoff).pipe(
               Effect.as({
                 id: handoff,
                 started: false,
+                ...(github === null ? {} : { cloudGitHubRefusal: github }),
                 note:
                   (said && cloudReason(said)) ??
                   `LibraOS Engine recorded task ${handoff} but didn’t confirm that Cloud Workers accepted it. Check Background tasks for updates.`,
@@ -793,12 +837,14 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
           if (reason === null || said === null || !refusedBeforeTask(said))
             return Effect.fail(unknownOutcome());
           const privateFile = said ? openKeyFile(said) : null;
+          const github = cloudGitHubRefusal(said);
           return release(submission, attempt).pipe(
             Effect.andThen(
               Effect.fail(
                 new AgentdCommandError({
                   message: reason,
                   notSetUp: false,
+                  ...(github === null ? {} : { cloudGitHubRefusal: github }),
                   ...(privateFile === null ? {} : { privateFile }),
                 }),
               ),
@@ -830,13 +876,21 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
       }
     }
     yield* remember(submission, id);
-    const note = cloud?.error
-      ? offerError(cloud.error).message
+    const refusal = cloud?.error ? offerError(cloud.error) : null;
+    const note = refusal
+      ? refusal.message
       : cloud === undefined
         ? "LibraOS Engine did not confirm that Cloud Workers accepted the task. Check Background tasks for updates."
         : null;
-    return { id, started: note === null, note } satisfies AgentdStartTaskResult;
+    return {
+      id,
+      started: note === null,
+      note,
+      ...(refusal?.cloudGitHubRefusal === undefined
+        ? {}
+        : { cloudGitHubRefusal: refusal.cloudGitHubRefusal }),
+    } satisfies AgentdStartTaskResult;
   });
 
-  return { cloudSetup, cloudConfigure, startCloudTask, originProject };
+  return { cloudSetup, cloudConfigure, startCloudTask, originProject, github };
 });

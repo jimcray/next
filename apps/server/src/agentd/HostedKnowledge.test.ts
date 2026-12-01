@@ -1,8 +1,10 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import type { AgentdHostedKnowledgeError } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { ChildProcessSpawner } from "effect/process";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
@@ -90,7 +92,7 @@ const makeService = (engine: (args: ReadonlyArray<string>) => ProcessRunner.Proc
       }),
       Effect.provideService(BackgroundPolicy.BackgroundPolicy, backgroundPolicy),
       Effect.provideService(HostProcess.Environment, { AGENTD_BIN: process.execPath }),
-      Effect.provide(NodeServices.layer),
+      Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
     );
     const service = yield* HostedKnowledge.make().pipe(
       Effect.provideService(AgentdBridge.AgentdBridge, bridge),
