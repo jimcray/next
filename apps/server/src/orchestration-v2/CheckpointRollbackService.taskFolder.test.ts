@@ -140,7 +140,9 @@ const layerFor = (state: State, options: Options) => {
     Effect.gen(function* () {
       const git = yield* GitVcsDriver.GitVcsDriver;
       return Layer.mock(GitWorkflow.GitWorkflowService)({
-        createWorktree: git.createWorktree,
+        // A rewind recreates a removed checkout and restores into it at once; see taskFolderThread.
+        createWorktree: (input) =>
+          git.createWorktree(input).pipe(Effect.provide(TestClock.layer())),
         pruneWorktrees: git.pruneWorktrees,
       });
     }),
