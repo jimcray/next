@@ -3,8 +3,10 @@
 ## Update the desktop app
 
 The desktop app checks the [releases page](https://github.com/libraos/next/releases)
-at launch and every four hours, and asks before installing a new release
-(**Settings → About** also has **Check for Updates**). On Windows and Linux (the
+at launch and every hour, and again when you open Settings or come back to the app
+if it last looked more than 30 minutes ago. It asks before installing a new release
+(**Settings → About** also has **Check for Updates**), and its button names the
+version it offers. On Windows and Linux (the
 AppImage or the `.deb`) it downloads the update, checks it against the checksum the
 release lists, and installs it. On macOS it does the same from 0.4.0, the first
 notarized release. Versions up to 0.3.1 were not notarized, so on macOS they open

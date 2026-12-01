@@ -548,6 +548,27 @@ it("shows local workers running against agentd's limit, and where each choice ru
   await expect.element(page.getByText(/Local workers/)).not.toBeInTheDocument();
 });
 
+it("says a task runs on this computer when agentd has no Cloud Workers", async () => {
+  setup("main");
+  state.cloud = {
+    supported: false,
+    project: "fork-owner/export",
+    balanceUsd: null,
+    balanceText: null,
+    defaultBudget: null,
+    problem: null,
+  };
+  state.maxWorkers = 2;
+  await using _screen = await renderDialog();
+  await expect
+    .element(page.getByText("Runs on this computer and uses its resources."))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("checkbox", { name: "Run in the cloud" }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByText("Local workers: 0 of 2 running")).toBeVisible();
+});
+
 it("starts a cloud task with a dollar cap and a provider key path, without the local branch gate", async () => {
   setup("main");
   state.cloud = {
