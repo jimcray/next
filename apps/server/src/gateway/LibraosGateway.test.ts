@@ -23,6 +23,7 @@ import { AgentdBridge } from "../agentd/AgentdBridge.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { relayEndpoint } from "../agentd/relay/relayApi.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import {
@@ -108,8 +109,15 @@ function setup(
     readonly cloudSetup?: Partial<AgentdCloudSetup>;
     /** agentd's reason for refusing the key it is given; it installs it when absent. */
     readonly installFails?: (key: string) => string;
+    /** The server's environment; the test process's when absent. */
+    readonly env?: Record<string, string>;
+    /** Where the fake Console answers; LibraOS's own when absent. */
+    readonly consoleOrigin?: string;
   } = {},
 ) {
+  const consoleOrigin = options.consoleOrigin ?? "https://console.libraos.com";
+  /** The origin of every request the server sent, Console's and the Gateway's. */
+  const origins: string[] = [];
   const installs: Array<{ readonly key: string; readonly url: string }> = [];
   // What Console answers POST /v1/cloud-keys now: a test may change it between sign-ins.
   const cloudKeys = { answer: options.cloudKey };
@@ -153,8 +161,8 @@ function setup(
       return Response.json({
         device_code: "dev-code",
         user_code: "ABCD-EFGH",
-        verification_uri: "https://console.libraos.com/device",
-        verification_uri_complete: "https://console.libraos.com/device?user_code=ABCD-EFGH",
+        verification_uri: `${consoleOrigin}/device`,
+        verification_uri_complete: `${consoleOrigin}/device?user_code=ABCD-EFGH`,
         expires_in: 60,
         interval: 5,
       });
@@ -197,7 +205,8 @@ function setup(
   const http = HttpClient.make((request) =>
     Effect.sync(() => {
       const url = new URL(request.url);
-      if (url.origin === "https://console.libraos.com") {
+      origins.push(url.origin);
+      if (url.origin === consoleOrigin) {
         const body = request.body;
         cloud.push({
           method: request.method,
@@ -232,6 +241,7 @@ function setup(
         // The key file's mode 600 is the POSIX path; Windows uses an ACL instead.
         Layer.succeed(HostProcess.Platform, "linux"),
         Layer.succeed(HostProcess.Hostname, "testhost"),
+        options.env ? Layer.succeed(HostProcess.Environment, options.env) : Layer.empty,
         Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore),
         Layer.succeed(ProcessRunner.ProcessRunner, runner),
         Layer.succeed(HttpClient.HttpClient, http),
@@ -282,7 +292,18 @@ function setup(
     ),
     Layer.provideMerge(NodeServices.layer),
   );
-  return { gatewayState, served, secrets, runs, cloud, cloudKeys, installs, logs, layer };
+  return {
+    gatewayState,
+    served,
+    secrets,
+    runs,
+    cloud,
+    cloudKeys,
+    installs,
+    logs,
+    origins,
+    layer,
+  };
 }
 
 it.effect("a refused key shows the Gateway's message and keeps nothing", () => {
@@ -1487,3 +1508,79 @@ it.effect(
     }).pipe(Effect.provide(layer));
   },
 );
+
+const DEV_CONSOLE = "http://127.0.0.1:8080";
+
+it.effect(
+  "a development run's Console origin takes the sign-in, the keys, the relay and the balance",
+  () => {
+    const { cloud, origins, logs, layer } = setup({
+      env: { LIBRAOS_DEV_CONSOLE_ORIGIN: `${DEV_CONSOLE}/` },
+      consoleOrigin: DEV_CONSOLE,
+      relayHost: { status: 201, body: { host_id: "h1", host_token: HOST_TOKEN } },
+      credits: { status: 200, body: { available_usd: 3, credits_url: `${DEV_CONSOLE}/credits` } },
+      checkout: { status: 503, body: {} },
+    });
+    return Effect.gen(function* () {
+      const gateway = yield* LibraosGateway.LibraosGateway;
+      // A local Console's own http:// sign-in page is the one the browser opens.
+      const started = yield* gateway.signInStart("relay");
+      assert.strictEqual(
+        started.verificationUriComplete,
+        `${DEV_CONSOLE}/device?user_code=ABCD-EFGH`,
+      );
+      const wait = yield* Effect.forkChild(gateway.signInWait);
+      yield* TestClock.adjust("5 seconds");
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(Fiber.join(wait))));
+      assert.isTrue(Exit.isSuccess(yield* signIn("connect")));
+
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const config = JSON.parse(
+        yield* fs.readFileString(
+          path.join((yield* ServerConfig.ServerConfig).stateDir, "relay", "relay.json"),
+        ),
+      ) as { relayUrl: string };
+      assert.strictEqual(config.relayUrl, DEV_CONSOLE);
+      // The relay host's sockets go where relay.json says.
+      assert.strictEqual(
+        relayEndpoint(config.relayUrl, "/relay/v1/host", true),
+        "ws://127.0.0.1:8080/relay/v1/host",
+      );
+      const credits = yield* gateway.credits;
+      assert.strictEqual(credits?.creditsUrl, `${DEV_CONSOLE}/credits`);
+      assert.deepStrictEqual(yield* gateway.checkout(10), { url: `${DEV_CONSOLE}/credits` });
+
+      assert.includeMembers(
+        cloud.map((r) => r.url),
+        [
+          "/v1/device/code",
+          "/v1/device/token",
+          "/v1/relay/hosts",
+          "/v1/gateway-keys",
+          "/v1/credits",
+        ],
+      );
+      assert.notInclude(origins, "https://console.libraos.com");
+      assert.include(logs.join("\n"), `uses ${DEV_CONSOLE}`);
+      assert.notInclude(logs.join("\n"), SESSION_TOKEN);
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect("a development Console origin on plain http off this machine stops the server", () => {
+  const { origins, layer } = setup({
+    env: { LIBRAOS_DEV_CONSOLE_ORIGIN: "http://192.168.1.20:8080" },
+  });
+  return Effect.gen(function* () {
+    const exit = yield* Effect.exit(
+      Effect.provide(Effect.service(LibraosGateway.LibraosGateway), layer),
+    );
+    assert.isTrue(Exit.isFailure(exit));
+    assert.include(
+      failureText(exit),
+      'LIBRAOS_DEV_CONSOLE_ORIGIN: "http://192.168.1.20:8080" must use https://',
+    );
+    assert.deepStrictEqual(origins, []);
+  });
+});

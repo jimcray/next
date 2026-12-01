@@ -6,12 +6,61 @@ import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 // model access, pay as you go. The server keeps the key; clients only see whether it is connected.
 
 export const LIBRAOS_GATEWAY_ORIGIN = "https://api.libraos.com";
-export const LIBRAOS_CONSOLE_API_KEYS_URL = "https://console.libraos.com/api-keys";
 /** LibraOS Cloud (Console): device sign-in (RFC 8628) and the Gateway keys a sign-in may make. */
 export const LIBRAOS_CLOUD_ORIGIN = "https://console.libraos.com";
 export const LIBRAOS_DEVICE_CLIENT_ID = "agentd-desktop";
-/** Console's Credits page: where credits are bought when the app cannot start a checkout itself. */
-export const LIBRAOS_CREDITS_URL = `${LIBRAOS_CLOUD_ORIGIN}/credits`;
+
+/**
+ * A development run may point everything that goes to the Console at another origin, such as a
+ * Console on this machine: this variable for the server, `VITE_` + it for the web app. Packed and
+ * production builds never read it.
+ */
+export const LIBRAOS_DEV_CONSOLE_ORIGIN_ENV = "LIBRAOS_DEV_CONSOLE_ORIGIN";
+
+const isLoopbackHostname = (hostname: string) =>
+  hostname === "localhost" ||
+  hostname === "[::1]" ||
+  /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(hostname);
+
+/**
+ * A Console origin a development run may use instead of LIBRAOS_CLOUD_ORIGIN: https, or http on
+ * this machine only, since device sign-in tokens and relay host tokens travel to it.
+ */
+export function parseLibraosConsoleOrigin(
+  value: string,
+):
+  | { readonly ok: true; readonly origin: string }
+  | { readonly ok: false; readonly message: string } {
+  const trimmed = value.trim();
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return { ok: false, message: `"${trimmed}" is not a URL, such as http://localhost:8080.` };
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return { ok: false, message: `"${trimmed}" must start with https:// or http://.` };
+  }
+  if (url.protocol === "http:" && !isLoopbackHostname(url.hostname)) {
+    return {
+      ok: false,
+      message: `"${trimmed}" must use https://; http:// works only for a Console on this machine (localhost, 127.0.0.1 or [::1]).`,
+    };
+  }
+  if (url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") {
+    return {
+      ok: false,
+      message: `"${trimmed}" must be an origin only, such as http://localhost:8080.`,
+    };
+  }
+  if (url.pathname !== "/") {
+    return {
+      ok: false,
+      message: `"${trimmed}" must be an origin without a path, such as http://localhost:8080.`,
+    };
+  }
+  return { ok: true, origin: url.origin };
+}
 
 /** LibraOS's own Job API for Cloud Workers: the only one a signed-in device's cloud key goes to. */
 export const LIBRAOS_JOB_API_URL = "https://cloud-api.libraos.com";

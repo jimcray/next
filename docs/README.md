@@ -70,3 +70,4 @@ anything. Pages that open with a note describe upstream, not this fork;
 - [00 · Development and local builds](./operations/00_development.md)
 - [01 · Dev container](./operations/01_devcontainer.md)
 - [04 · Observability](./operations/04_observability.md)
+- [06 · Running against a local LibraOS Console](./operations/06_local-libraos-console.md)

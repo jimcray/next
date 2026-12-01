@@ -1,9 +1,7 @@
-import { LIBRAOS_CLOUD_ORIGIN } from "@t3tools/contracts";
 import { T } from "gt-react";
 
 import { ExternalLinkButton } from "../GitHubAppInstall";
-
-const LIBRAOS_PLANS_URL = `${LIBRAOS_CLOUD_ORIGIN}/plans`;
+import { libraosConsoleUrl } from "../libraosConsole";
 
 /** The account's plans have no remote access: what to do about it, with the Plans page. */
 export function RelayPlanNotice() {
@@ -15,7 +13,7 @@ export function RelayPlanNotice() {
           Plans.
         </T>
       </span>
-      <ExternalLinkButton href={LIBRAOS_PLANS_URL}>
+      <ExternalLinkButton href={libraosConsoleUrl("/plans")}>
         <T>Open Plans</T>
       </ExternalLinkButton>
     </span>

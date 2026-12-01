@@ -1,5 +1,4 @@
 import {
-  LIBRAOS_CLOUD_ORIGIN,
   LIBRAOS_DEVICE_CLIENT_ID,
   LIBRAOS_JOB_API_URL,
   LibraosGatewayError,
@@ -47,6 +46,7 @@ import {
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
+import { resolveConsoleOrigin } from "./consoleOrigin.ts";
 import { readCheckoutAnswer, readCreditsAnswer, readPlansAnswer } from "./gatewayCredits.ts";
 import { askGatewayModels } from "./gatewayKeyModels.ts";
 import {
@@ -179,6 +179,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const username = yield* HostProcess.Username;
   const hostname = yield* HostProcess.Hostname;
   const policy = yield* ManagedPolicy.ManagedPolicy;
+  const resolved = resolveConsoleOrigin(env);
+  if ("refused" in resolved) return yield* Effect.die(new Error(resolved.refused));
+  const consoleOrigin = resolved.origin;
+  if (resolved.override) {
+    yield* Effect.logWarning(`LibraOS Console: this development run uses ${consoleOrigin}`);
+  }
   const scope = yield* Scope.Scope;
   const pending = yield* Ref.make<PendingSignIn | null>(null);
   const notice = yield* Ref.make<string | null>(null);
@@ -227,7 +233,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
         Effect.provideService(HttpClient.TracerPropagationEnabled, false),
         Effect.timeout(CLOUD_TIMEOUT),
         Effect.mapError(() =>
-          fail("Couldn't reach LibraOS at console.libraos.com. Check your connection."),
+          fail(`Couldn't reach LibraOS at ${new URL(consoleOrigin).host}. Check your connection.`),
         ),
         Effect.flatMap((response) =>
           response.json.pipe(
@@ -238,7 +244,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
       );
 
   const cloudForm = (route: string, params: Record<string, string>) =>
-    HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}${route}`).pipe(
+    HttpClientRequest.post(`${consoleOrigin}${route}`).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.bodyUrlParams(params),
     );
@@ -248,7 +254,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     keyId: string,
   ) {
     const request = HttpClientRequest.make("DELETE")(
-      `${LIBRAOS_CLOUD_ORIGIN}/v1/gateway-keys/${encodeURIComponent(keyId)}`,
+      `${consoleOrigin}/v1/gateway-keys/${encodeURIComponent(keyId)}`,
     ).pipe(HttpClientRequest.acceptJson);
     const answer = yield* cloudCall(request, token);
     if (answer.status < 200 || answer.status >= 300) {
@@ -280,7 +286,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const revokeCloudKey = (token: string, keyId: string) =>
     cloudCall(
       HttpClientRequest.make("DELETE")(
-        `${LIBRAOS_CLOUD_ORIGIN}/v1/cloud-keys/${encodeURIComponent(keyId)}`,
+        `${consoleOrigin}/v1/cloud-keys/${encodeURIComponent(keyId)}`,
       ).pipe(HttpClientRequest.acceptJson),
       token,
     ).pipe(Effect.ignore);
@@ -291,7 +297,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     token: string,
   ) {
     const url = yield* cloudKeyDestination;
-    const request = HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}/v1/cloud-keys`).pipe(
+    const request = HttpClientRequest.post(`${consoleOrigin}/v1/cloud-keys`).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.bodyJsonUnsafe({ device_name: hostname }),
     );
@@ -706,7 +712,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     account: { readonly email: string; readonly workspace: string },
   ) {
     const name = gatewayKeyName(hostname);
-    const request = HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}/v1/gateway-keys`).pipe(
+    const request = HttpClientRequest.post(`${consoleOrigin}/v1/gateway-keys`).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.bodyJsonUnsafe({ name, device_name: hostname }),
     );
@@ -739,7 +745,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const turnOnRelay = (token: string) =>
     turnOnLibraosRelay({
       stateDir,
-      consoleUrl: LIBRAOS_CLOUD_ORIGIN,
+      consoleUrl: consoleOrigin,
       accessToken: token,
       deviceName: hostname,
     }).pipe(
@@ -804,7 +810,7 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     if (answer.status < 200 || answer.status >= 300) {
       return yield* fail(cloudRefusal(answer.status, answer.body, "start a sign-in"));
     }
-    const code = parseDeviceCode(answer.body);
+    const code = parseDeviceCode(answer.body, consoleOrigin);
     if (code === null) return yield* fail("LibraOS answered with an unreadable sign-in code.");
     const expiresAt = (yield* Clock.currentTimeMillis) + code.expiresInSeconds * 1000;
     const info: LibraosGatewaySignIn = {
@@ -888,12 +894,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const credits: LibraosGateway["Service"]["credits"] = Effect.gen(function* () {
     const key = yield* readKey;
     if (Option.isNone(key)) return null;
-    const request = HttpClientRequest.get(`${LIBRAOS_CLOUD_ORIGIN}/v1/credits`).pipe(
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/credits`).pipe(
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
     yield* recheckRefusedKey(answer.status);
-    const read = readCreditsAnswer(answer.status, answer.body);
+    const read = readCreditsAnswer(answer.status, answer.body, consoleOrigin);
     if ("refusal" in read) return yield* fail(read.refusal);
     return read.credits;
   }).pipe(Effect.withSpan("LibraosGateway.credits"));
@@ -902,12 +908,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
     function* (usd) {
       const key = yield* readKey;
       if (Option.isNone(key)) return yield* fail("Connect the LibraOS Gateway to buy credits.");
-      const request = HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}/v1/credits/checkout`).pipe(
+      const request = HttpClientRequest.post(`${consoleOrigin}/v1/credits/checkout`).pipe(
         HttpClientRequest.acceptJson,
         HttpClientRequest.bodyJsonUnsafe({ usd }),
       );
       const answer = yield* cloudCall(request, key.value);
-      const read = readCheckoutAnswer(answer.status, answer.body);
+      const read = readCheckoutAnswer(answer.status, answer.body, consoleOrigin);
       if ("refusal" in read) return yield* fail(read.refusal);
       return read;
     },
@@ -916,12 +922,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   const plans: LibraosGateway["Service"]["plans"] = Effect.gen(function* () {
     const key = yield* readKey;
     if (Option.isNone(key)) return null;
-    const request = HttpClientRequest.get(`${LIBRAOS_CLOUD_ORIGIN}/v1/plans`).pipe(
+    const request = HttpClientRequest.get(`${consoleOrigin}/v1/plans`).pipe(
       HttpClientRequest.acceptJson,
     );
     const answer = yield* cloudCall(request, key.value);
     yield* recheckRefusedKey(answer.status);
-    const read = readPlansAnswer(answer.status, answer.body);
+    const read = readPlansAnswer(answer.status, answer.body, consoleOrigin);
     if ("refusal" in read) return yield* fail(read.refusal);
     return read.plans;
   }).pipe(Effect.withSpan("LibraosGateway.plans"));
@@ -931,12 +937,12 @@ export const make = Effect.fn("LibraosGateway.make")(function* () {
   )(function* (plan) {
     const key = yield* readKey;
     if (Option.isNone(key)) return yield* fail("Connect the LibraOS Gateway to choose a plan.");
-    const request = HttpClientRequest.post(`${LIBRAOS_CLOUD_ORIGIN}/v1/plans/checkout`).pipe(
+    const request = HttpClientRequest.post(`${consoleOrigin}/v1/plans/checkout`).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.bodyJsonUnsafe({ plan }),
     );
     const answer = yield* cloudCall(request, key.value);
-    const read = readCheckoutAnswer(answer.status, answer.body);
+    const read = readCheckoutAnswer(answer.status, answer.body, consoleOrigin);
     if ("refusal" in read) return yield* fail(read.refusal);
     return read;
   });

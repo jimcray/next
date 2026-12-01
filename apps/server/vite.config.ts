@@ -151,6 +151,8 @@ export default mergeConfig(
       },
       define: {
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
+        // A packed server never reads LIBRAOS_DEV_CONSOLE_ORIGIN (apps/server/src/gateway/consoleOrigin.ts).
+        __LIBRAOS_PACKED_BUILD__: "true",
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
         // The hosted app the web build links pairing to, so `pair` prints the link Settings makes.
