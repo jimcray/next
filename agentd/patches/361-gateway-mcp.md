@@ -16,7 +16,7 @@ Ours (no upstream counterpart):
 
 - `apps/server/src/agentd/GatewayMcp.ts` (+ test) — Probe, `<state>/gateway-mcp.json` (endpoints and switches, no key), servers for a project, Connectors rows' data.
 - `apps/server/src/agentd/AgentdConnectors.ts` (+ test) — Gateway rows for Claude Code, Codex and opencode; scope `gateway` switches through GatewayMcp and cannot be removed.
-- `apps/server/src/gateway/CustomGateway.ts` — Probe on add and model refresh; forget on remove.
+- `apps/server/src/gateway/CustomGateway.ts` (+ test) — Probe on add, when a key is added and on model refresh; forget on remove.
 - `apps/server/src/gateway/LibraosGateway.ts` — Probe on connect and model refresh; forget on disconnect.
 - `packages/contracts/src/agentdCustomize.ts` — Connector scope `gateway` and the gateway's name.
 - `apps/web/src/components/agentd/CustomizeConnectors.tsx` — Gateway label, the gateway's name as the title, server name and a note in the detail.
