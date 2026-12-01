@@ -697,13 +697,28 @@ export const AgentdCloudSubscription = Schema.Struct({
   setupUnavailable: Schema.Boolean,
 });
 export type AgentdCloudSubscription = typeof AgentdCloudSubscription.Type;
-/** A plan account's worker minutes this month, as `agentd cloud balance` reports them. */
+export const AgentdCloudPlanWindowName = Schema.Literals(["5h", "7d", "month"]);
+
+/** The plan's allowance and any separate worker minutes, as `agentd cloud balance` reports them. */
 export const AgentdCloudPlanUsage = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   includedMinutes: Schema.NullOr(Schema.Number),
   usedMinutes: Schema.NullOr(Schema.Number),
   reservedMinutes: Schema.NullOr(Schema.Number),
   leftMinutes: Schema.NullOr(Schema.Number),
+  usedPercent: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  reservedPercent: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  leftPercent: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  availableNowPercent: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  windows: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        name: AgentdCloudPlanWindowName,
+        usedPercent: Schema.Number,
+        resetsAt: Schema.NullOr(Schema.String),
+      }),
+    ),
+  ),
   /** RFC 3339; null when agentd didn't give a valid one. */
   monthEndsAt: Schema.NullOr(Schema.String),
 });
