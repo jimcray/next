@@ -132,11 +132,12 @@ describe("makeRelayResources", () => {
     expect(asMedia.type).toBe("application/octet-stream");
     pageWait.unsubscribe();
 
-    // A frame sandboxed without allow-same-origin gets the page as the server typed it.
+    // A sandboxed frame gets the page as a data: URL: opened in a tab, it has no app origin.
     const frameWait = settled(page, ASSET, "document");
     await frameWait.changed;
-    const asDocument = await (await globalThis.fetch(page.read(ASSET, "document")!)).blob();
-    expect(asDocument.type).toBe("text/html;charset=utf-8");
+    expect(page.read(ASSET, "document")).toBe(
+      `data:text/html;charset=utf-8;base64,${btoa("<script>1</script>")}`,
+    );
     frameWait.unsubscribe();
   });
 

@@ -20,9 +20,9 @@ export const isRelayResourceUrl = (url: string): boolean =>
   RELAY_ADDRESS.test(url) && relayHostLabelOfUrl(url) !== null;
 
 /**
- * What the element loading the URL shows. An object URL is the app's own origin, so a type the
- * element does not expect becomes a download instead of a page a reader could open in a tab;
- * SVG goes as a data: URL, which no browser opens as a page with the app's origin.
+ * What the element loading the URL shows. An object URL is the app's own origin, even opened in a
+ * tab outside its sandboxed frame, so it never carries a page: a type the element does not expect
+ * becomes a download, and a page or SVG goes as a data: URL, whose origin is always opaque.
  */
 export type RelayResourceKind =
   /** <img>: raster images, and SVG as a data: URL. */
@@ -31,7 +31,7 @@ export type RelayResourceKind =
   | "media"
   /** An unsandboxed PDF frame or PDF.js. */
   | "pdf"
-  /** A frame sandboxed without allow-same-origin: any type the server sent. */
+  /** A frame sandboxed without allow-same-origin: a page as a data: URL, anything else as sent. */
   | "document";
 
 const servesAs = (kind: RelayResourceKind, type: string): boolean => {
@@ -43,11 +43,21 @@ const servesAs = (kind: RelayResourceKind, type: string): boolean => {
     case "pdf":
       return type === "application/pdf";
     case "document":
-      return true;
+      return (
+        (type.startsWith("image/") && type !== "image/svg+xml") ||
+        type.startsWith("audio/") ||
+        type.startsWith("video/") ||
+        type === "application/pdf" ||
+        type === "text/plain"
+      );
   }
 };
 
+// A page bigger than this is not shown through the relay rather than held as one huge string.
+const MAX_DATA_URL_BYTES = 32 * 1024 * 1024;
+
 const dataUrl = async (blob: Blob, type: string): Promise<string> => {
+  if (blob.size > MAX_DATA_URL_BYTES) throw new Error("Too large to show through the relay.");
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
   for (let at = 0; at < bytes.length; at += 0x8000) {
@@ -67,6 +77,9 @@ const loadObjectUrl = async (
   const blob = await response.blob();
   const type = (blob.type.split(";", 1)[0] ?? "").trim().toLowerCase();
   if (kind === "image" && type === "image/svg+xml") return dataUrl(blob, type);
+  if (kind === "document" && !servesAs(kind, type)) {
+    return dataUrl(blob, blob.type.replaceAll(" ", "") || "application/octet-stream");
+  }
   return URL.createObjectURL(
     servesAs(kind, type) ? blob : new Blob([blob], { type: "application/octet-stream" }),
   );

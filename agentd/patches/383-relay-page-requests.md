@@ -13,10 +13,11 @@ relay address's bytes, fetched through the tunnel, shared by every element showi
 direct environments behave exactly as before. A failed fetch hands back the address itself, so the
 element fails and shows its usual error and retry.
 
-An object URL has the app's own origin, so a reader could open one as a page in a tab. A page or
-SVG therefore never reaches an element that might show it that way: for an image or media element a
-type it does not expect is typed `application/octet-stream`, and SVG goes as a `data:` URL. HTML
-reaches only frames sandboxed without `allow-same-origin`, which keep their opaque origin.
+An object URL has the app's own origin, and keeps it when a reader opens it in a tab outside the
+sandboxed frame that showed it. So an object URL never carries a page or SVG. For an image or media
+element, a type it does not expect is typed `application/octet-stream`. SVG for an image, and a page
+or any other active type for a frame, goes as a `data:` URL. A `data:` document always has an opaque
+origin, in the frame and in a tab. A page over 32 MB is not shown through the relay.
 
 The asset URLs are already signed grants, so nothing else is needed for authorization. The relay
 host forwards them to the server on loopback (`loopbackForward.ts`), where the grant is checked as
@@ -27,8 +28,8 @@ cannot see a frame's navigation to another origin, so frames would still need th
 also need its own tunnel or a round trip to the page for every request, it runs for every request
 the app makes, and the desktop app's custom scheme would need extra setup to support it.
 
-Limits, only for relay environments: a visual reply's page takes on the app's Content Security
-Policy and loses the server's, so on desktop it may not load scripts or fonts from the web (inline
+Limits, only for relay environments: a visual reply's page loses the server's Content Security
+Policy and sandbox header, so on desktop it may not load scripts or fonts from the web (inline
 ones and images still work). The whole file is held in memory, which the tunnel does anyway because
 it buffers each response, so a large video loads completely before it plays. Not covered yet: MCP
 app frames (they put the colour scheme in the URL's query), the large text viewer's worker, "Open in

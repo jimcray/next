@@ -113,7 +113,7 @@ describe("relay resources", () => {
     const frame = screen.getByTitle("Report");
     await vi.waitFor(() => expect(frame.element().parentElement?.style.height).toBe("777px"));
     const shown = frame.element().getAttribute("src") ?? "";
-    expect(shown).toMatch(/^blob:/);
+    expect(shown).toMatch(/^data:text\/html;charset=utf-8;base64,/);
     // The theme still travels in the fragment, and the frame stays out of the app's origin.
     expect(shown).toContain("#");
     expect(frame.element().getAttribute("sandbox")).toBe("allow-scripts allow-forms");
