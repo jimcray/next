@@ -272,6 +272,7 @@ import * as AgentdInit from "./agentd/agentdInit.ts";
 import * as AgentdSkills from "./agentd/AgentdSkills.ts";
 import * as AgentdPlugins from "./agentd/AgentdPlugins.ts";
 import * as AgentdConnectors from "./agentd/AgentdConnectors.ts";
+import * as HostedKnowledge from "./agentd/HostedKnowledge.ts";
 import * as AgentdCustomizeSkills from "./agentd/AgentdCustomizeSkills.ts";
 import { sendConfirmed } from "./agentd/beforeSendConfirm.ts";
 import { enteredKeyFiles, startErrorFor } from "./agentd/cloudFailure.ts";
@@ -1671,6 +1672,7 @@ export const layerWsRpc = (
       const agentdPlugins = yield* AgentdPlugins.AgentdPluginsService;
       const agentdConnectors = yield* AgentdConnectors.AgentdConnectorsService;
       const agentdCustomizeSkills = yield* AgentdCustomizeSkills.AgentdCustomizeSkillsService;
+      const hostedKnowledge = yield* HostedKnowledge.HostedKnowledgeService;
       const libraosGateway = yield* LibraosGateway.LibraosGateway;
       const customGateway = yield* CustomGateway.CustomGateway;
       const relayHost = makeRelayHostRpc(config.stateDir);
@@ -3967,6 +3969,10 @@ export const layerWsRpc = (
         [WS_METHODS.agentdCustomizeSkillRead]: (input) => agentdCustomizeSkills.read(input),
         [WS_METHODS.agentdCustomizeSkillSetEnabled]: (input) =>
           agentdCustomizeSkills.setEnabled(input),
+        [WS_METHODS.agentdHostedKnowledgeStatus]: (_input) => hostedKnowledge.status,
+        [WS_METHODS.agentdHostedKnowledgePreview]: (input) => hostedKnowledge.preview(input),
+        [WS_METHODS.agentdHostedKnowledgeConnect]: (input) => hostedKnowledge.connect(input),
+        [WS_METHODS.agentdHostedKnowledgeDisconnect]: (input) => hostedKnowledge.disconnect(input),
         [WS_METHODS.agentdPluginsInstall]: (input) => agentdPlugins.install(input),
         [WS_METHODS.agentdPluginsRemove]: (input) => agentdPlugins.remove(input),
         [WS_METHODS.agentdPluginsSetEnabled]: (input) => agentdPlugins.setEnabled(input),

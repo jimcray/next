@@ -3976,6 +3976,139 @@
   "03872ce8bd1d4d7d": "你的邮箱",
   "72e1a5debd79c29b": "Git 会在这里所有仓库中把这个姓名和邮箱写入 worker 的提交。",
   "7792fafc90026734": "此连接无法更改这台电脑的 Git 设置。",
+  "d06deb0eca6ebffc": "Set up LibraOS Engine on this computer to use it.",
+  "356a5944670bc39b": "A local Runtime is configured, so LibraOS Engine searches it and uploads nothing to LibraOS.",
+  "18abf13b71df9441": "LibraOS Engine could not do this.",
+  "13087312bc6a0b45": "PR",
+  "ffdb91f33881fca0": "Issues",
+  "d9943a228dac5483": "Test runs",
+  "0a9171d8e1df0707": "Handoffs: goal, state, decisions, open items and paths",
+  "6cd228875c6cb5fc": "Session summaries, with their working folder",
+  "3477223d3316fb70": "{documents, plural, one {{documents} document} other {{documents} documents}}, about {size}.",
+  "81ca8a49acedf36d": "正在检查…",
+  "fe80677ea26cb00b": "Off. Search and ask use only this computer's ledger.",
+  "9185413574181949": "Turn on",
+  "7422c2606db6f820": "On: {documents, plural, one {{documents} document} other {{documents} documents}}, {size}",
+  "ce1fb6e1dc47225e": "Turn off",
+  "27a5b183a311ea93": "Turned off. The uploaded copy was deleted.",
+  "3a991650500c919e": "Turned off. The uploaded copy stays in your workspace.",
+  "a468a9c4fabd1cab": [
+    "LibraOS Engine's End User Agreement is not accepted on this computer. Read and accept it by running ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-core init"
+    },
+    " in a terminal."
+  ],
+  "a033f97f83d0fead": [
+    "This LibraOS Engine cannot turn it on. Update it with ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-core upgrade"
+    },
+    "."
+  ],
+  "e0104173faab2c8f": [
+    "Your LibraOS key does not have the ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " scope. Add it on",
+    " ",
+    {
+      "t": "a",
+      "i": 2,
+      "c": "Console's API keys page"
+    },
+    "."
+  ],
+  "44399071f47473ad": "LibraOS Engine has no LibraOS key for the cloud on this computer. Set up Cloud Workers first; the knowledge base uses the same key.",
+  "9f17031124090e6a": [
+    "Your workspace refused LibraOS Engine's key. Check it on",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "Console's API keys page"
+    },
+    "."
+  ],
+  "0453210dd12ae13b": "Turn on the hosted knowledge base",
+  "44c5943127be4172": "LibraOS Engine uploads its ledger to your LibraOS workspace and keeps it in sync, so search and ask work from every machine. Nothing is uploaded until you confirm.",
+  "83995a58e97fcdb3": "Counting what would be uploaded…",
+  "f96c448df0c7844a": "First, LibraOS Engine counts what it would upload. Nothing is sent.",
+  "ff8028bf4e463536": "Workspace address",
+  "d641540c59174dc3": [
+    "LibraOS Engine has no workspace address yet. Your workspace's https address is on",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "Console's API keys page"
+    },
+    "."
+  ],
+  "767713e819daa7f2": [
+    "These records from the whole ledger on this computer, every repository and everyone who shares it, go to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ":"
+  ],
+  "7113306447dbcdbf": [
+    "Handoffs and session summaries can include code, paths, decisions and excerpts of prompts and replies. Separate message, prompt and decision records, full transcripts and key files stay on this computer. LibraOS Engine sends its key from",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "; this app never reads it."
+  ],
+  "a204c9c768bbe35e": "Show what will be uploaded",
+  "b0f1e8b56f2b870c": "Uploading…",
+  "cc655fbaadd0a330": "Upload and turn on",
+  "dca92e7785deff05": "Turn off the hosted knowledge base",
+  "cf5bcf8faf5129b8": "LibraOS Engine stops uploading, and search and ask use this computer's ledger again.",
+  "983bd4be2a54e4f2": [
+    "The copy already uploaded stays in your LibraOS workspace unless you delete it here. To delete it later, run ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "libraos-core cloud disconnect --delete"
+    },
+    " ",
+    "in a terminal."
+  ],
+  "6f9a557e33972e7f": [
+    "The copy already uploaded stays at ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " unless you delete it here. To delete it later, run ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "libraos-core cloud disconnect --delete"
+    },
+    " in a terminal."
+  ],
+  "6df08b9c8c8099fa": "Also delete the uploaded copy from my workspace",
+  "6062f2becd0dc6f5": "Turn off and delete",
+  "a780192787ba0339": "Turn off",
+  "d842eaac0b85cc07": "Hosted knowledge base",
   "decad7c0a5151baa": "原始会话环境",
   "f1276edb3a3928b3": "由代理在导入的会话中生成。这些值描述的是那个会话，而不是当前会话。",
   "62943406f72629f7": "正在检查连接…",
@@ -4788,7 +4921,6 @@
   "249192edde7f4932": "搜索语言",
   "71d8b593668d2106": "没有匹配的语言。",
   "326bc17df66a7f05": "文件和文件夹",
-  "13087312bc6a0b45": "PR",
   "0e83c3bf28f8958e": "命令",
   "05340d7dfcc34edf": "应用",
   "3178258413d56e4c": "应用技能",
@@ -6506,7 +6638,6 @@
   "445511757fcd365a": "正在连接…",
   "7371e41e0852885f": "可用",
   "4ba692b01a327ce3": "离线",
-  "81ca8a49acedf36d": "正在检查…",
   "363b49d2880a5109": "正在检查中继状态",
   "548f9db69b69ff04": "正在添加…",
   "ce6b7e994161e68f": "添加线路",

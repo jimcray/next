@@ -319,6 +319,27 @@ export function createAgentdEnvironmentAtoms<R, E>(
       tag: WS_METHODS.agentdSetWorkerGateway,
       scheduler,
     }),
+    // The hosted knowledge base, as agentd's doctor reads it: on, off, or why not.
+    hostedKnowledge: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:agentd:hosted-knowledge",
+      tag: WS_METHODS.agentdHostedKnowledgeStatus,
+      staleTimeMs: 60_000,
+    }),
+    hostedKnowledgePreview: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:hosted-knowledge-preview",
+      tag: WS_METHODS.agentdHostedKnowledgePreview,
+      scheduler,
+    }),
+    hostedKnowledgeConnect: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:hosted-knowledge-connect",
+      tag: WS_METHODS.agentdHostedKnowledgeConnect,
+      scheduler,
+    }),
+    hostedKnowledgeDisconnect: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:agentd:hosted-knowledge-disconnect",
+      tag: WS_METHODS.agentdHostedKnowledgeDisconnect,
+      scheduler,
+    }),
     eula: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:agentd:eula",
       tag: WS_METHODS.agentdEula,

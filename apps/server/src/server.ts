@@ -222,6 +222,7 @@ import * as AgentdInit from "./agentd/agentdInit.ts";
 import * as AgentdSkills from "./agentd/AgentdSkills.ts";
 import * as AgentdPlugins from "./agentd/AgentdPlugins.ts";
 import * as AgentdConnectors from "./agentd/AgentdConnectors.ts";
+import * as HostedKnowledge from "./agentd/HostedKnowledge.ts";
 import * as GatewayMcp from "./agentd/GatewayMcp.ts";
 import * as AgentdCustomizeSkills from "./agentd/AgentdCustomizeSkills.ts";
 import * as PlaceholderCleanup from "./agentd/placeholderCleanup.ts";
@@ -375,6 +376,7 @@ const layerAgentd = Layer.mergeAll(
   AgentdConnectors.layer.pipe(
     Layer.provide(Layer.mergeAll(AgentdPlugins.layerLive, ProjectStore.layer, layerGatewayMcp)),
   ),
+  HostedKnowledge.layer,
   LibraosGateway.layer.pipe(
     Layer.provide(layerServerSettings),
     Layer.provide(ServerSecretStore.layer),

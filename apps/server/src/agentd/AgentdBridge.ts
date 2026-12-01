@@ -184,6 +184,18 @@ export class AgentdBridge extends Context.Service<
     readonly enrolWorker: (server: string, ticket: string) => Effect.Effect<void, AgentdError>;
     readonly foreground: (minutes: number) => Effect.Effect<void, AgentdError>;
     readonly eula: Effect.Effect<AgentdEula, AgentdError>;
+    /** `doctor --json`, read now. */
+    readonly doctor: Effect.Effect<AgentdDoctorJson, AgentdError>;
+    /**
+     * `cloud connect`: with dryRun the plan, else the connection, as agentd's JSON. agentd sends
+     * the key from its own key file; url null takes the address agentd already has.
+     */
+    readonly knowledgeConnect: (
+      url: string | null,
+      dryRun: boolean,
+    ) => Effect.Effect<string, AgentdError>;
+    /** `cloud disconnect`, keeping or deleting the uploaded copy; agentd's JSON. */
+    readonly knowledgeDisconnect: (deleteCopy: boolean) => Effect.Effect<string, AgentdError>;
     /**
      * Makes a backup of agentd's ledger in `dir`, encrypted to `input.recipient`, and removes the
      * backups made before it there. One at a time: a second waits for the first.
@@ -1204,6 +1216,17 @@ export const make = Effect.fn("AgentdBridge.make")(function* () {
       yield* run(agentdArgs.foreground(minutes));
     }),
     eula,
+    doctor: readDoctor.pipe(Effect.withSpan("AgentdBridge.doctor")),
+    knowledgeConnect: Effect.fn("AgentdBridge.knowledgeConnect")(function* (url, dryRun) {
+      const argv = yield* args(() => agentdArgs.knowledgeConnect(url, dryRun));
+      // A connect uploads the whole ledger before it answers.
+      return yield* run(argv, { timeout: dryRun ? Duration.minutes(1) : Duration.minutes(15) });
+    }),
+    knowledgeDisconnect: Effect.fn("AgentdBridge.knowledgeDisconnect")(function* (deleteCopy) {
+      return yield* run(agentdArgs.knowledgeDisconnect(deleteCopy), {
+        timeout: Duration.minutes(2),
+      });
+    }),
     backupCreate: Effect.fn("AgentdBridge.backupCreate")(function* (input, dir) {
       return yield* backupLock.withPermits(1)(
         Effect.gen(function* () {

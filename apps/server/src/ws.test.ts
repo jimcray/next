@@ -121,6 +121,7 @@ import * as AgentdInit from "./agentd/agentdInit.ts";
 import * as AgentdSkills from "./agentd/AgentdSkills.ts";
 import * as AgentdPlugins from "./agentd/AgentdPlugins.ts";
 import * as AgentdConnectors from "./agentd/AgentdConnectors.ts";
+import * as HostedKnowledge from "./agentd/HostedKnowledge.ts";
 import * as AgentdCustomizeSkills from "./agentd/AgentdCustomizeSkills.ts";
 import * as LibraosGateway from "./gateway/LibraosGateway.ts";
 import * as CustomGateway from "./gateway/CustomGateway.ts";
@@ -889,6 +890,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
     hasBeforeSend: () => Effect.succeed(false),
   }),
   Layer.mock(AgentdConnectors.AgentdConnectorsService)({}),
+  Layer.mock(HostedKnowledge.HostedKnowledgeService)({}),
   Layer.mock(AgentdCustomizeSkills.AgentdCustomizeSkillsService)({}),
   Layer.mock(LibraosGateway.LibraosGateway)({ refreshModels: Effect.void }),
   Layer.mock(CustomGateway.CustomGateway)({}),

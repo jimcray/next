@@ -236,6 +236,29 @@ export function useAgentdCustomizeCommands() {
   };
 }
 
+/** The hosted knowledge base as LibraOS Engine holds it now. */
+export function useHostedKnowledge(target: EnvironmentId | null) {
+  const environmentId = useAgentdEnvironment(target);
+  return {
+    environmentId,
+    ...useEnvironmentQuery(
+      environmentId === null
+        ? null
+        : agentdEnvironment.hostedKnowledge({ environmentId, input: {} }),
+      useMessages(),
+    ),
+  };
+}
+
+export function useHostedKnowledgeCommands() {
+  const quiet = { reportFailure: false } as const;
+  return {
+    preview: useAtomCommand(agentdEnvironment.hostedKnowledgePreview, quiet),
+    connect: useAtomCommand(agentdEnvironment.hostedKnowledgeConnect, quiet),
+    disconnect: useAtomCommand(agentdEnvironment.hostedKnowledgeDisconnect, quiet),
+  };
+}
+
 /** The Cloud Workers account alone, with no project: balance, setup and plans. */
 export function useAgentdCloudAccount(target: EnvironmentId | null) {
   const environmentId = useAgentdEnvironment(target);
