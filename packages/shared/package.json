@@ -391,6 +391,10 @@
       "types": "./src/nodeRuntime.ts",
       "import": "./src/nodeRuntime.ts"
     },
+    "./nodeChildExecutable": {
+      "types": "./src/nodeChildExecutable.ts",
+      "import": "./src/nodeChildExecutable.ts"
+    },
     "./AgentScope": {
       "types": "./src/AgentScope.ts",
       "import": "./src/AgentScope.ts"

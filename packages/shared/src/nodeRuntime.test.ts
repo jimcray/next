@@ -55,6 +55,29 @@ describe("Node runtime selection", () => {
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("runs children of a macOS app on its Helper", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const app = `${yield* fs.makeTempDirectoryScoped()}/LibraOS Next.app/Contents`;
+      const helperDir = `${app}/Frameworks/LibraOS Next Helper.app/Contents/MacOS`;
+      const helper = `${helperDir}/LibraOS Next Helper`;
+      yield* fs.makeDirectory(helperDir, { recursive: true });
+      yield* fs.writeFileString(helper, "");
+      const main = `${app}/MacOS/LibraOS Next`;
+      const onApp = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        effect.pipe(
+          Effect.provideService(HostProcess.ExecutablePath, main),
+          Effect.provideService(HostProcess.IsExecutable, false),
+          Effect.provideService(HostProcess.Platform, "darwin"),
+          Effect.provideService(HostProcess.Arguments, [main, "/app/bin.mjs"]),
+        );
+      expect(yield* onApp(resolveNodeExecutable("Local device support", { PATH: "" }))).toBe(
+        helper,
+      );
+      expect((yield* onApp(resolveSelfInvocation())).command).toBe(helper);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("uses installed Node instead of the standalone T3 executable", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;

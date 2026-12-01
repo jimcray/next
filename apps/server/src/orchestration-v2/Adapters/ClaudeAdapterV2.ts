@@ -86,6 +86,7 @@ import { AgentScope } from "@t3tools/shared/AgentScope";
 import * as ProviderProcesses from "../../process/providerProcesses.ts";
 import * as SpawnWorker from "../../process/SpawnWorker.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { NodeChildExecutablePath } from "@t3tools/shared/nodeChildExecutable";
 import { applyClaudePromptEffortPrefix } from "@t3tools/shared/model";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
@@ -1567,7 +1568,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
           ),
         ),
       ];
-  const executablePath = yield* HostProcess.ExecutablePath;
+  const executablePath = yield* NodeChildExecutablePath;
   const result = yield* spawnAndCollect(
     executablePath,
     ChildProcess.make(

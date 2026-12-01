@@ -552,7 +552,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             sessionPath,
             runtimeMode: input.runtimePolicy.runtimeMode,
           });
-          const line = piCommandLine(options.settings.binaryPath, launch.args, launch.env);
+          const line = yield* piCommandLine(options.settings.binaryPath, launch.args, launch.env);
           const scopedLaunch = yield* agentScope.wrap({
             command: line.command,
             args: [...line.args],
@@ -2989,11 +2989,11 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         return yield* Effect.scoped(
           Effect.gen(function* () {
             const forkConnection = yield* makePiRpcConnection({
-              ...piCommandLine(
+              ...(yield* piCommandLine(
                 options.settings.binaryPath,
                 [...forkLaunch.args, "--fork", sourceFile],
                 forkLaunch.env,
-              ),
+              )),
               cwd,
             });
             yield* Stream.fromQueue(forkConnection.events).pipe(
