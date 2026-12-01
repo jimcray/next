@@ -15,7 +15,11 @@ export function useAgentdState(environmentId: EnvironmentId | null) {
       : status.error !== null
         ? "unknown"
         : null;
-  return { state: agentdIndicatorState(status.data, failureTag), status: status.data };
+  return {
+    state: agentdIndicatorState(status.data, failureTag),
+    status: status.data,
+    refresh: status.refresh,
+  };
 }
 
 /** What a readiness says: its label, the reason, and the fix as a sentence or agentd's command. */
