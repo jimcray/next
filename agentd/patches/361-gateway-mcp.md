@@ -25,6 +25,7 @@ Upstream files changed:
 
 - `packages/provider-core/src/server/mcpSession.ts` — `gatewayMcpServers` on the session config and `launchMcpServers`, gateway and plugin servers together for the agents handed servers.
 - `apps/server/src/orchestration-v2/ProviderSessionManager.ts` — Fills `gatewayMcpServers` for the thread's project when GatewayMcp is provided.
+- `apps/server/src/orchestration-v2/ProviderSessionManager.test.ts` — A GatewayMcp layer option and two tests: a launch gets its project's gateway servers, none without the service.
 - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts` — Gateway servers go into the query's `mcpServers` as `http`; Claude still skips plugins' remote servers.
 - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts` — Thread start, resume and fork read `launchMcpServers`.
 - `packages/provider-opencode/src/server/v2/adapter.ts` — The folder's added servers come from `launchMcpServers`.
