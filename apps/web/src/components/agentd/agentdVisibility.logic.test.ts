@@ -2,6 +2,7 @@ import type { AgentdTaskRow } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  connectFixFor,
   agentdIndicatorState,
   offerAccountLink,
   OFFER_AFTER_MS,
@@ -114,6 +115,23 @@ describe("workerReadiness", () => {
   it("waits for the project's git status, and judges the machine alone with no project", () => {
     expect(workerReadiness({ ...base, isRepo: null })).toEqual({ kind: "unknown" });
     expect(workerReadiness({ ...base, isRepo: undefined })).toMatchObject({ kind: "ready" });
+  });
+});
+
+describe("connectFixFor", () => {
+  it("names the tool whose connect fixes the check", () => {
+    expect(connectFixFor("claude-hooks")).toBe("claude");
+    expect(connectFixFor("claude-mcp")).toBe("claude");
+    expect(connectFixFor("claude-approval")).toBe("claude");
+    expect(connectFixFor("codex-mcp")).toBe("codex");
+    expect(connectFixFor("codex-approval")).toBe("codex");
+    expect(connectFixFor("opencode-mcp")).toBe("opencode");
+  });
+
+  it("names none for a check connect does not fix", () => {
+    expect(connectFixFor("config")).toBeNull();
+    expect(connectFixFor("claude-login")).toBeNull();
+    expect(connectFixFor("toString")).toBeNull();
   });
 });
 

@@ -87,6 +87,7 @@ vi.mock("~/lib/agentdState", async () => {
       cloudConfigure: { permissionAtom: () => allowed, label: "cloud-configure" },
       cloudKeyFileFix: { permissionAtom: () => allowed },
       setGitIdentity: { permissionAtom: () => allowed },
+      connectAgent: { permissionAtom: () => allowed },
     },
     useAgentdStatus: () => ({
       data: {

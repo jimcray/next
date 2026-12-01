@@ -4433,6 +4433,21 @@
   "1a52fbc8aa1453cd": "Logga in i miljön:",
   "5bd250b220ee92e3": "Det här projektet är inte ett Git-repository.",
   "abd3e4b0ab4573a3": "Workers committar sitt arbete på en gren. Kör detta i projektmappen och gör sedan en första commit:",
+  "b68cc26ead396e47": "Åtgärdat: LibraOS Engine-kontrollen {check} godkänns nu.",
+  "26bd231e0827bbe3": "Åtgärden kördes, men LibraOS Engine-kontrollen {check} misslyckas fortfarande.",
+  "8fc39883be6e6cd3": "Åtgärden slutfördes inte: {error}",
+  "aff0c98db03f52ab": "Åtgärda",
+  "fff98e6e49894e27": "Åtgärda för hand",
+  "957ab2dfc2824f15": "Åtgärdar…",
+  "fb949d18e6ef06e5": [
+    "Lägger till LibraOS Engine i inställningarna för ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "91da9ae63a2721e1": "Kör detta i miljön för att lägga till dem:",
   "bf838fdca5910f8f": "Cloud Workers",
   "066644fe3ef88185": "Workers",

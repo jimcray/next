@@ -142,7 +142,7 @@ export function useAgentdCommands() {
     stopTask: useAtomCommand(agentdEnvironment.stopTask),
     recheckTask: useAtomCommand(agentdEnvironment.recheckTask, { reportFailure: false }),
     setGitIdentity: useAtomCommand(agentdEnvironment.setGitIdentity, { reportFailure: false }),
-    connectAgent: useAtomCommand(agentdEnvironment.connectAgent),
+    connectAgent: useAtomCommand(agentdEnvironment.connectAgent, { reportFailure: false }),
     joinTeam: useAtomCommand(agentdEnvironment.joinTeam),
     setTeamNode: useAtomCommand(agentdEnvironment.setTeamNode),
     cloudConfigure: useAtomCommand(agentdEnvironment.cloudConfigure),
