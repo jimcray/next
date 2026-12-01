@@ -36,6 +36,7 @@ import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { AgentdLoading, AgentdReadError } from "./AgentdPageReads";
 import { CustomizeListDetail, CustomizeProjectPicker } from "./CustomizeLayout";
+import { HostedKnowledgeRow } from "./HostedKnowledgeRow";
 import { parseConnectorPairs } from "./customizeConnectorForm";
 import { McpAppViewsSwitch } from "./McpAppViews";
 
@@ -177,7 +178,12 @@ export function CustomizeConnectors({ environmentId }: { readonly environmentId:
             </Button>
           </>
         }
-        list={list}
+        list={
+          <>
+            <HostedKnowledgeRow environmentId={environmentId} className="m-4 mb-0" />
+            {list}
+          </>
+        }
         detail={
           chosen === null || selected === null ? null : (
             <ConnectorDetail

@@ -130,6 +130,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.agentdCustomizeConnectorAdd]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdCustomizeConnectorRemove]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdCustomizeSkillSetEnabled]: AuthEnvironmentMaintainScope,
+  // The preview counts this host's whole ledger; connect uploads it and disconnect may delete it.
+  [WS_METHODS.agentdHostedKnowledgePreview]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.agentdHostedKnowledgeConnect]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.agentdHostedKnowledgeDisconnect]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdPluginsAddSource]: AuthEnvironmentMaintainScope,
   [WS_METHODS.agentdPluginsRemoveSource]: AuthEnvironmentMaintainScope,
   // Developer mode runs a folder on this host as a plugin.

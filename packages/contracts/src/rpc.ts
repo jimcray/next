@@ -492,6 +492,16 @@ import {
   AgentdSkillSetEnabledInput,
 } from "./agentdCustomize.ts";
 import {
+  AgentdHostedKnowledgeConnected,
+  AgentdHostedKnowledgeConnectInput,
+  AgentdHostedKnowledgeDisconnected,
+  AgentdHostedKnowledgeDisconnectInput,
+  AgentdHostedKnowledgeError,
+  AgentdHostedKnowledgePreview,
+  AgentdHostedKnowledgePreviewInput,
+  AgentdHostedKnowledgeStatus,
+} from "./agentdHostedKnowledge.ts";
+import {
   LibraosGatewayCheckout,
   LibraosGatewayCheckoutInput,
   LibraosGatewayConnectInput,
@@ -913,6 +923,10 @@ export const WS_METHODS = {
   agentdBeforeSendConfirm: "agentd.beforeSendConfirm",
   agentdBeforeSendDiscard: "agentd.beforeSendDiscard",
   agentdPlaceholders: "agentd.placeholders",
+  agentdHostedKnowledgeStatus: "agentd.hostedKnowledgeStatus",
+  agentdHostedKnowledgePreview: "agentd.hostedKnowledgePreview",
+  agentdHostedKnowledgeConnect: "agentd.hostedKnowledgeConnect",
+  agentdHostedKnowledgeDisconnect: "agentd.hostedKnowledgeDisconnect",
 
   libraosGatewayStatus: "libraosGateway.status",
   libraosGatewayConnect: "libraosGateway.connect",
@@ -2961,6 +2975,37 @@ const WsAgentdCustomizeConnectorRemoveRpc = Rpc.make(WS_METHODS.agentdCustomizeC
   error: AgentdCustomizeRpcError,
 });
 
+const AgentdHostedKnowledgeRpcError = Schema.Union([
+  AgentdHostedKnowledgeError,
+  EnvironmentAuthorizationError,
+]);
+
+const WsAgentdHostedKnowledgeStatusRpc = Rpc.make(WS_METHODS.agentdHostedKnowledgeStatus, {
+  payload: Schema.Struct({}),
+  success: AgentdHostedKnowledgeStatus,
+  error: AgentdHostedKnowledgeRpcError,
+});
+
+/** A dry run: counts what would be uploaded; nothing is written or sent. */
+const WsAgentdHostedKnowledgePreviewRpc = Rpc.make(WS_METHODS.agentdHostedKnowledgePreview, {
+  payload: AgentdHostedKnowledgePreviewInput,
+  success: AgentdHostedKnowledgePreview,
+  error: AgentdHostedKnowledgeRpcError,
+});
+
+/** Only after the person confirmed the preview: uploads the ledger. */
+const WsAgentdHostedKnowledgeConnectRpc = Rpc.make(WS_METHODS.agentdHostedKnowledgeConnect, {
+  payload: AgentdHostedKnowledgeConnectInput,
+  success: AgentdHostedKnowledgeConnected,
+  error: AgentdHostedKnowledgeRpcError,
+});
+
+const WsAgentdHostedKnowledgeDisconnectRpc = Rpc.make(WS_METHODS.agentdHostedKnowledgeDisconnect, {
+  payload: AgentdHostedKnowledgeDisconnectInput,
+  success: AgentdHostedKnowledgeDisconnected,
+  error: AgentdHostedKnowledgeRpcError,
+});
+
 /** Only a SKILL.md the provider's skill list named can be read. */
 const WsAgentdCustomizeSkillReadRpc = Rpc.make(WS_METHODS.agentdCustomizeSkillRead, {
   payload: AgentdSkillRef,
@@ -3440,6 +3485,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdCustomizeConnectorRemoveRpc,
   WsAgentdCustomizeSkillReadRpc,
   WsAgentdCustomizeSkillSetEnabledRpc,
+  WsAgentdHostedKnowledgeStatusRpc,
+  WsAgentdHostedKnowledgePreviewRpc,
+  WsAgentdHostedKnowledgeConnectRpc,
+  WsAgentdHostedKnowledgeDisconnectRpc,
   WsAgentdPluginsAddSourceRpc,
   WsAgentdPluginsRemoveSourceRpc,
   WsAgentdPluginsSetDeveloperModeRpc,
