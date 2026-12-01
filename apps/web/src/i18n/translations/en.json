@@ -2763,6 +2763,12 @@
   "b4daab4983e50891": "Open {kind} {label}: {title}",
   "c5d4a1b01d27c81d": "Image attachment, {name}, {size}",
   "baa023ab89b1e31f": "Unavailable context, {label}",
+  "5004547dc22a40db": "Download",
+  "b57c6134d74c0848": "Download {version}",
+  "5d973795984549fc": "Install",
+  "a9e6030663c96f18": "Install {version}",
+  "a474bef3f2ff5815": "Update available.",
+  "43408fca62ee5d64": "Version {version} is available.",
   "52a44f36200620d5": "This install is using the correct architecture.",
   "6ba6e4e9161511da": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
   "3bdf61d6f2c7eedd": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
@@ -2841,7 +2847,6 @@
   "e075244ca816ebf6": "Save action",
   "f50619195a6d0ad2": "Give {appName} access to {owner}",
   "9b771434a1d169dd": "It isn't installed there, so GitHub requests for {repository} use your own login and its lower rate limit.",
-  "5d973795984549fc": "Install",
   "d2ba9ab14fd2e81c": "Copy",
   "a9abbabbd3106847": "Path",
   "bd86c9f5e546d3d9": "Branch",
@@ -3793,6 +3798,26 @@
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
+  "fe52cec33306562c": "Cloud Workers are set up.",
+  "31f4af441a6854c9": [
+    "Approve in your browser to turn on Cloud Workers. Check that the page shows",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "3d306f61a1b668b6": "Open LibraOS again",
+  "90d23b3eb970f6cd": "Continue in browser",
+  "cb91c6e544cc9629": "You’re signed in to LibraOS. Approve once in your browser and LibraOS Engine gets this device’s Cloud Workers key, with nothing to copy.",
+  "474a37b8cca3dd8f": "Turn on Cloud Workers",
+  "0d620df6c7f9b2ff": "Or paste an account key you created yourself:",
   "4e9d356a897c8ccf": "To set up Cloud Workers here, LibraOS Engine needs an upgrade. Run this, then reopen this view:",
   "ad4a60d4f1127836": "LibraOS Engine didn’t say where it would send an account key, so none is asked for here.",
   "d4303d9c68fbd944": "This connection can’t set up Cloud Workers.",
@@ -3818,7 +3843,6 @@
   ],
   "204a8f2f6030de66": "Cloud Workers account key",
   "5d5e894500e502ae": "Keep the current key",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "bc22db6a4c001038": [
     "Cloud Workers are set up. Available LibraOS credit: ",
     {
@@ -3967,8 +3991,6 @@
     },
     ". No account yet? You can create one there."
   ],
-  "3d306f61a1b668b6": "Open LibraOS again",
-  "90d23b3eb970f6cd": "Continue in browser",
   "e876010ded029674": "Get a new code",
   "49e8eb3d408b3484": "LibraOS Engine did not change the setting.",
   "9b41cfc6a42a5187": "Local workers at once",
@@ -4974,7 +4996,6 @@
   "690690bf818d6f66": "Clipboard API unavailable.",
   "4967584e8d0fb1c2": "Preview media",
   "67589dd912eacb7c": "Open in integrated browser",
-  "5004547dc22a40db": "Download",
   "a3c98d4c4b24cecb": "File options for {label}",
   "3a04583c8500e23d": "Show diagram",
   "16d64f650840fe06": "Show code",
@@ -10738,7 +10759,6 @@
   "f67e8a1dbd410fff": "Limited support",
   "d8fe9f412e87fb3c": "{status}, view details",
   "6be86a17d8d0a4d7": "Updating",
-  "a9e6030663c96f18": "Install {version}",
   "9830a1c71816a262": "Update now",
   "1613e6d0303bb4d2": "Select {provider}",
   "d82f4bc0bf95323b": "Updating · {progress}",
@@ -11476,7 +11496,6 @@
   "d1c62f207937d80b": "Update check failed.",
   "7d04c4f0bdb67741": "Up to Date",
   "943047215ad556d5": "Check for Updates",
-  "a474bef3f2ff5815": "Update available.",
   "8bf01d9bb1aee8ad": "Current version of the application.",
   "04252d1e180b2731": "{policy} Nightly builds are not available; switch to Stable to keep getting updates.",
   "7636fc45b55353dd": "{policy} Nightly builds are not available.",

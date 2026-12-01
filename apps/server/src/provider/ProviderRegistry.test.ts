@@ -784,7 +784,9 @@ it.layer(
             undefined,
             gatewayKeyModels,
           );
-        const served = (yield* live()).models;
+        const first = yield* live();
+        const served = first.models;
+        assert.deepStrictEqual(first.subProviders, [{ name: "openai" }, { name: "gemini" }]);
         assert.deepStrictEqual(
           served.map((model) => [
             model.slug,

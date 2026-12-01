@@ -1,10 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { T, useGT, useLocale, Var } from "gt-react";
+import type { EnvironmentId, LibraosGatewaySignIn } from "@t3tools/contracts";
+import { T, useGT, useLocale, useMessages, Var } from "gt-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 
 import { agentdEnvironment } from "../../lib/agentdState";
+import {
+  openLibraosSignInPage,
+  useLibraosGateway,
+  useLibraosGatewayCommands,
+} from "../../lib/libraosGatewayState";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { CommandBlock } from "../CommandBlock";
 import { Button } from "../ui/button";
@@ -27,6 +33,119 @@ function ConsoleButton() {
     <ExternalLinkButton href={CONSOLE_URL}>
       <T>Create a key in LibraOS Console</T>
     </ExternalLinkButton>
+  );
+}
+
+/**
+ * For an account signed in to LibraOS: Console makes this device's key once the person approves in
+ * the browser, and the server hands it to agentd. Nothing to copy, and no key in this client.
+ */
+function CloudWorkersSignIn({
+  environmentId,
+  onConfigured,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly onConfigured: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const gateway = useLibraosGateway(environmentId);
+  const { canChange, signInStart, signInWait, signInCancel } =
+    useLibraosGatewayCommands(environmentId);
+  const [signIn, setSignIn] = useState<{
+    readonly busy: boolean;
+    readonly waiting: LibraosGatewaySignIn | null;
+    readonly error: string | null;
+    readonly done: boolean;
+  }>({ busy: false, waiting: null, error: null, done: false });
+  // A pasted model key, or none, is no account to make the key for.
+  if (!canChange || gateway.data?.account == null) return null;
+  const desktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
+  const failure = (result: Parameters<typeof squashAtomCommandFailure>[0]) =>
+    thrownErrorMessage(squashAtomCommandFailure(result), m) ||
+    gt("Could not reach this environment.");
+
+  const start = async () => {
+    if (signIn.busy) return;
+    setSignIn({ busy: true, waiting: null, error: null, done: false });
+    const started = await signInStart({ environmentId, input: { purpose: "cloud" } });
+    if (started._tag === "Failure") {
+      setSignIn({ busy: false, waiting: null, error: failure(started), done: false });
+      return;
+    }
+    // A browser blocks a window opened after an await: the web build opens it from the button.
+    if (desktop) openLibraosSignInPage(started.value.verificationUriComplete);
+    setSignIn({ busy: true, waiting: started.value, error: null, done: false });
+    const result = await signInWait({ environmentId, input: {} });
+    const failed = result._tag === "Failure";
+    setSignIn({
+      busy: false,
+      waiting: null,
+      error: failed ? failure(result) : null,
+      done: !failed,
+    });
+    if (!failed) onConfigured?.();
+  };
+  const waiting = signIn.waiting;
+  return (
+    <div className="space-y-2">
+      {signIn.done ? (
+        <p role="status">
+          <T>Cloud Workers are set up.</T>
+        </p>
+      ) : waiting !== null ? (
+        <>
+          <p role="status">
+            <T>
+              Approve in your browser to turn on Cloud Workers. Check that the page shows{" "}
+              <span className="font-mono font-semibold">
+                <Var>{waiting.userCode}</Var>
+              </span>
+              .
+            </T>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="xs"
+              onClick={() => openLibraosSignInPage(waiting.verificationUriComplete)}
+            >
+              {desktop ? <T>Open LibraOS again</T> : <T>Continue in browser</T>}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => void signInCancel({ environmentId, input: {} })}
+            >
+              <T>Cancel</T>
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>
+            <T>
+              You’re signed in to LibraOS. Approve once in your browser and LibraOS Engine gets this
+              device’s Cloud Workers key, with nothing to copy.
+            </T>
+          </p>
+          <Button type="button" size="xs" disabled={signIn.busy} onClick={() => void start()}>
+            <T>Turn on Cloud Workers</T>
+          </Button>
+        </>
+      )}
+      {signIn.error === null ? null : (
+        <p role="alert" className="wrap-anywhere text-destructive">
+          {signIn.error}
+        </p>
+      )}
+      {signIn.done ? null : (
+        <p className="text-muted-foreground">
+          <T>Or paste an account key you created yourself:</T>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -142,6 +261,10 @@ export function CloudWorkersSetup({
       <p className="font-medium">
         <T>Set up Cloud Workers</T>
       </p>
+      {/* Replacing a key is the person's own doing: Console's key goes only where none is set up. */}
+      {libraos && onCancel === undefined ? (
+        <CloudWorkersSignIn environmentId={environmentId} onConfigured={onConfigured} />
+      ) : null}
       <ol className="list-decimal space-y-1 ps-4">
         <li>
           {libraos ? (

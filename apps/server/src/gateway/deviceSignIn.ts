@@ -99,6 +99,22 @@ export function parseGatewayKey(body: unknown): GatewayKey | null {
   return id && key.startsWith("lk_") ? { id, key } : null;
 }
 
+export interface CloudKey extends GatewayKey {
+  /** The Job API the key is for; empty when Console named none. */
+  readonly url: string;
+}
+
+/** Console's answer to POST /v1/cloud-keys: this device's Cloud Workers key, shown once. */
+export function parseCloudKey(body: unknown): CloudKey | null {
+  if (!isRecord(body)) return null;
+  const id = text(body.id);
+  const key = text(body.key);
+  return id && key && !/[\r\n\0]/.test(key) ? { id, key, url: text(body.url) } : null;
+}
+
+export const sameJobApi = (a: string, b: string) =>
+  a !== "" && a.replace(/\/+$/, "") === b.replace(/\/+$/, "");
+
 /**
  * Cloud's own one-line message for a refusal (`message`, `error_description`, or the API's
  * `{"error":{"message"}}`), or the status.

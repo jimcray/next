@@ -2763,6 +2763,12 @@
   "b4daab4983e50891": "Öppna {kind} {label}: {title}",
   "c5d4a1b01d27c81d": "Bildbilaga, {name}, {size}",
   "baa023ab89b1e31f": "Otillgänglig kontext, {label}",
+  "5004547dc22a40db": "Ladda ned",
+  "b57c6134d74c0848": "Ladda ned {version}",
+  "5d973795984549fc": "Installera",
+  "a9e6030663c96f18": "Installera {version}",
+  "a474bef3f2ff5815": "Uppdatering tillgänglig.",
+  "43408fca62ee5d64": "Version {version} är tillgänglig.",
   "52a44f36200620d5": "Den här installationen använder rätt arkitektur.",
   "6ba6e4e9161511da": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
   "3bdf61d6f2c7eedd": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
@@ -2841,7 +2847,6 @@
   "e075244ca816ebf6": "Spara åtgärd",
   "f50619195a6d0ad2": "Ge {appName} åtkomst till {owner}",
   "9b771434a1d169dd": "Den är inte installerad där, så GitHub-begäranden för {repository} använder din egen inloggning och dess lägre hastighetsgräns.",
-  "5d973795984549fc": "Installera",
   "d2ba9ab14fd2e81c": "Kopiera",
   "a9abbabbd3106847": "Sökväg",
   "bd86c9f5e546d3d9": "Gren",
@@ -3793,6 +3798,26 @@
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
+  "fe52cec33306562c": "Cloud Workers are set up.",
+  "31f4af441a6854c9": [
+    "Godkänn i webbläsaren för att slå på Cloud Workers. Kontrollera att sidan visar",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "3d306f61a1b668b6": "Öppna LibraOS igen",
+  "90d23b3eb970f6cd": "Fortsätt i webbläsaren",
+  "cb91c6e544cc9629": "Du är inloggad på LibraOS. Godkänn en gång i webbläsaren så får LibraOS Engine den här enhetens Cloud Workers-nyckel, utan något att kopiera.",
+  "474a37b8cca3dd8f": "Slå på Cloud Workers",
+  "0d620df6c7f9b2ff": "Eller klistra in en kontonyckel som du har skapat själv:",
   "4e9d356a897c8ccf": "To set up Cloud Workers here, LibraOS Engine needs an upgrade. Run this, then reopen this view:",
   "ad4a60d4f1127836": "LibraOS Engine didn’t say where it would send an account key, so none is asked for here.",
   "d4303d9c68fbd944": "This connection can’t set up Cloud Workers.",
@@ -3818,7 +3843,6 @@
   ],
   "204a8f2f6030de66": "Cloud Workers account key",
   "5d5e894500e502ae": "Keep the current key",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "bc22db6a4c001038": [
     "Cloud Workers are set up. Available LibraOS credit: ",
     {
@@ -3967,8 +3991,6 @@
     },
     ". Inget konto än? Du kan skapa ett där."
   ],
-  "3d306f61a1b668b6": "Öppna LibraOS igen",
-  "90d23b3eb970f6cd": "Fortsätt i webbläsaren",
   "e876010ded029674": "Hämta en ny kod",
   "49e8eb3d408b3484": "LibraOS Engine ändrade inte inställningen.",
   "9b41cfc6a42a5187": "Lokala workers samtidigt",
@@ -4974,7 +4996,6 @@
   "690690bf818d6f66": "Urklipps-API:t är inte tillgängligt.",
   "4967584e8d0fb1c2": "Förhandsvisa media",
   "67589dd912eacb7c": "Öppna i den integrerade webbläsaren",
-  "5004547dc22a40db": "Ladda ned",
   "a3c98d4c4b24cecb": "Filalternativ för {label}",
   "3a04583c8500e23d": "Visa diagram",
   "16d64f650840fe06": "Visa kod",
@@ -10736,7 +10757,6 @@
   "f67e8a1dbd410fff": "Begränsat stöd",
   "d8fe9f412e87fb3c": "{status}, visa detaljer",
   "6be86a17d8d0a4d7": "Uppdaterar",
-  "a9e6030663c96f18": "Installera {version}",
   "9830a1c71816a262": "Uppdatera nu",
   "1613e6d0303bb4d2": "Välj {provider}",
   "d82f4bc0bf95323b": "Uppdaterar · {progress}",
@@ -11474,7 +11494,6 @@
   "d1c62f207937d80b": "Sökningen efter uppdateringar misslyckades.",
   "7d04c4f0bdb67741": "Uppdaterad",
   "943047215ad556d5": "Sök efter uppdateringar",
-  "a474bef3f2ff5815": "Uppdatering tillgänglig.",
   "8bf01d9bb1aee8ad": "Programmets aktuella version.",
   "04252d1e180b2731": "{policy} Nightly-versioner är inte tillgängliga; byt till Stable för att fortsätta få uppdateringar.",
   "7636fc45b55353dd": "{policy} Nightly-versioner är inte tillgängliga.",

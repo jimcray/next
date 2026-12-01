@@ -2763,6 +2763,12 @@
   "b4daab4983e50891": "Ouvrir {kind} {label} : {title}",
   "c5d4a1b01d27c81d": "Image jointe, {name}, {size}",
   "baa023ab89b1e31f": "Contexte indisponible, {label}",
+  "5004547dc22a40db": "Télécharger",
+  "b57c6134d74c0848": "Télécharger {version}",
+  "5d973795984549fc": "Installer",
+  "a9e6030663c96f18": "Installer {version}",
+  "a474bef3f2ff5815": "Mise à jour disponible.",
+  "43408fca62ee5d64": "La version {version} est disponible.",
   "52a44f36200620d5": "Cette installation utilise la bonne architecture.",
   "6ba6e4e9161511da": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
   "3bdf61d6f2c7eedd": "This Mac has Apple Silicon, but LibraOS Next is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
@@ -2841,7 +2847,6 @@
   "e075244ca816ebf6": "Enregistrer l’action",
   "f50619195a6d0ad2": "Donner à {appName} l’accès à {owner}",
   "9b771434a1d169dd": "L’app n’y est pas installée, les requêtes GitHub pour {repository} utilisent donc votre propre connexion et sa limite de débit plus basse.",
-  "5d973795984549fc": "Installer",
   "d2ba9ab14fd2e81c": "Copier",
   "a9abbabbd3106847": "Chemin",
   "bd86c9f5e546d3d9": "Branche",
@@ -3793,6 +3798,26 @@
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
+  "fe52cec33306562c": "Cloud Workers are set up.",
+  "31f4af441a6854c9": [
+    "Approuvez dans votre navigateur pour activer Cloud Workers. Vérifiez que la page affiche",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "3d306f61a1b668b6": "Rouvrir LibraOS",
+  "90d23b3eb970f6cd": "Continuer dans le navigateur",
+  "cb91c6e544cc9629": "Vous êtes connecté à LibraOS. Approuvez une fois dans votre navigateur et LibraOS Engine reçoit la clé Cloud Workers de cet appareil, sans rien à copier.",
+  "474a37b8cca3dd8f": "Activer Cloud Workers",
+  "0d620df6c7f9b2ff": "Ou collez une clé de compte que vous avez créée vous-même :",
   "4e9d356a897c8ccf": "To set up Cloud Workers here, LibraOS Engine needs an upgrade. Run this, then reopen this view:",
   "ad4a60d4f1127836": "LibraOS Engine didn’t say where it would send an account key, so none is asked for here.",
   "d4303d9c68fbd944": "This connection can’t set up Cloud Workers.",
@@ -3818,7 +3843,6 @@
   ],
   "204a8f2f6030de66": "Cloud Workers account key",
   "5d5e894500e502ae": "Keep the current key",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "bc22db6a4c001038": [
     "Cloud Workers are set up. Available LibraOS credit: ",
     {
@@ -3967,8 +3991,6 @@
     },
     ". Pas encore de compte ? Vous pouvez en créer un sur cette page."
   ],
-  "3d306f61a1b668b6": "Rouvrir LibraOS",
-  "90d23b3eb970f6cd": "Continuer dans le navigateur",
   "e876010ded029674": "Obtenir un nouveau code",
   "49e8eb3d408b3484": "LibraOS Engine n’a pas modifié le réglage.",
   "9b41cfc6a42a5187": "Workers locaux simultanés",
@@ -4974,7 +4996,6 @@
   "690690bf818d6f66": "API Presse-papiers indisponible.",
   "4967584e8d0fb1c2": "Aperçu du média",
   "67589dd912eacb7c": "Ouvrir dans le navigateur intégré",
-  "5004547dc22a40db": "Télécharger",
   "a3c98d4c4b24cecb": "Options du fichier {label}",
   "3a04583c8500e23d": "Afficher le diagramme",
   "16d64f650840fe06": "Afficher le code",
@@ -10730,7 +10751,6 @@
   "f67e8a1dbd410fff": "Prise en charge limitée",
   "d8fe9f412e87fb3c": "{status}, voir les détails",
   "6be86a17d8d0a4d7": "Mise à jour",
-  "a9e6030663c96f18": "Installer {version}",
   "9830a1c71816a262": "Mettre à jour maintenant",
   "1613e6d0303bb4d2": "Sélectionner {provider}",
   "d82f4bc0bf95323b": "Mise à jour · {progress}",
@@ -11466,7 +11486,6 @@
   "d1c62f207937d80b": "La recherche de mises à jour a échoué.",
   "7d04c4f0bdb67741": "À jour",
   "943047215ad556d5": "Rechercher des mises à jour",
-  "a474bef3f2ff5815": "Mise à jour disponible.",
   "8bf01d9bb1aee8ad": "Version actuelle de l’application.",
   "04252d1e180b2731": "{policy} Les builds Nightly ne sont pas disponibles ; passez à Stable pour continuer à recevoir les mises à jour.",
   "7636fc45b55353dd": "{policy} Les builds Nightly ne sont pas disponibles.",

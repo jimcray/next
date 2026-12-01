@@ -294,7 +294,9 @@ export function StartTaskCloud({
       </div>
     );
   }
-  if (!setup?.supported) return null;
+  if (!setup?.supported) {
+    return cloud.waiting ? null : <WorkerLocation id={`${id}-where`} cloud={false} />;
+  }
   const balance =
     setup.balanceUsd === null
       ? null
