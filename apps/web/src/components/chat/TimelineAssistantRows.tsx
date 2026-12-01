@@ -427,7 +427,11 @@ export function McpAppTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "
   const { awaitingUser } = use(TimelineRowActivityCtx);
 
   return (
-    <McpAppViewGate environmentId={ctx.activeThreadEnvironmentId}>
+    <McpAppViewGate
+      environmentId={ctx.activeThreadEnvironmentId}
+      threadRef={ctx.threadRef}
+      server={row.mcpApp.server}
+    >
       <div className="min-w-0 px-1">
         <McpAppFrame
           key={row.mcpApp.attachmentId}

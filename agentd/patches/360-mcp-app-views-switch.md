@@ -15,6 +15,16 @@ Setting: `enableMcpAppViews` in server `settings.json`, default `true`. Off:
   and the full-screen view (`apps/mobile/src/features/agentd/McpAppViewGate.tsx`).
 - The switch is at the top of Customize, Connectors (needs maintain access, as the pane does).
 
+## A view's plugin (web)
+
+A plugin gives its MCP servers to agents under the manifest's own names, so a view's server name
+finds the plugin in the agentd plugin listing for the thread's project
+(`apps/web/src/components/agentd/mcpAppViews.logic.ts`). While that plugin is on, the view carries
+a line naming it and its source (Official, private catalogue or Local). While it is off, the view is
+not mounted and a line says so. A view from a server no plugin gave (a connector the user added) is
+shown as before. Until the listing loads, or when it cannot be read, the view is shown unlabelled.
+The UI does this, not the server: an earlier view's asset is still served while its plugin is off.
+
 ## Upstream files changed
 
 - `packages/contracts/src/settings.ts`: one `ServerSettings` field, default on, and the same key
@@ -22,7 +32,7 @@ Setting: `enableMcpAppViews` in server `settings.json`, default `true`. Off:
 - `apps/server/src/http.ts`: the asset route refuses an MCP app asset while views are off (one
   import, one condition).
 - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: `McpAppTimelineRow` wraps the frame
-  in `McpAppViewGate`.
+  in `McpAppViewGate` and passes it the thread and the view's server.
 - `apps/web/src/i18n/translations/*.json`: the new strings.
 - `apps/mobile/src/features/threads/ThreadFeed.tsx`, `McpAppFullscreenScreen.tsx`: `ThreadMcpApp`
   wrapped in `McpAppViewGate`.
@@ -32,6 +42,7 @@ Setting: `enableMcpAppViews` in server `settings.json`, default `true`. Off:
 ## Open
 
 - No row in Settings search, and no mobile settings toggle.
-- The rest of #360: a panel beside the chat instead of inline, labelling a view with its plugin
-  and source, removing a plugin's views when it is turned off, opencode threads (no MCP app
-  capture in its adapter), and the outreach pilot views (other repositories).
+- The rest of #360: a panel beside the chat instead of inline; a removed (uninstalled) plugin's
+  views, as the listing has no servers for it; mobile's plugin label and plugin gate; the server
+  refusing a turned-off plugin's assets; opencode threads (no MCP app capture in its adapter); and
+  the outreach pilot views (other repositories).

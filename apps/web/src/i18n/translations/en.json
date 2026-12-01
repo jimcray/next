@@ -4000,6 +4000,8 @@
   "ac3eb2bb75189378": "Suggested for this machine’s {cpuCount} CPU cores and {memoryGb} GB of memory: {suggested}.",
   "cd044bb9c4bcb299": "Use {suggested}",
   "079a0da47fea549a": "How many workers may run on this machine at the same time.",
+  "2e364071118402f0": "{plugin} is off, so its app view is not shown. The tool's text result is shown instead.",
+  "ddc14679e6ee7f68": "App view from {plugin} ({source})",
   "22dda0417a630a2e": "Show app views from tools",
   "4823ccd183e30468": "App views are off in this environment. The tool's text result is shown instead.",
   "6d58c7f4aea5a260": "Show app views from tools",

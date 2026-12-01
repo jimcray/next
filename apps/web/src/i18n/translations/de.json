@@ -4001,6 +4001,8 @@
   "ac3eb2bb75189378": "Vorschlag für die {cpuCount} CPU-Kerne und {memoryGb} GB Arbeitsspeicher dieses Rechners: {suggested}.",
   "cd044bb9c4bcb299": "{suggested} verwenden",
   "079a0da47fea549a": "Wie viele Worker auf diesem Rechner gleichzeitig laufen dürfen.",
+  "2e364071118402f0": "{plugin} ist ausgeschaltet, daher wird seine App-Ansicht nicht angezeigt. Stattdessen wird das Textergebnis des Tools angezeigt.",
+  "ddc14679e6ee7f68": "App-Ansicht von {plugin} ({source})",
   "22dda0417a630a2e": "App-Ansichten von Tools anzeigen",
   "4823ccd183e30468": "App-Ansichten sind in dieser Umgebung ausgeschaltet. Stattdessen wird das Textergebnis des Tools angezeigt.",
   "6d58c7f4aea5a260": "App-Ansichten von Tools anzeigen",

@@ -4000,6 +4000,8 @@
   "ac3eb2bb75189378": "Sugerido para os {cpuCount} núcleos de CPU e {memoryGb} GB de memória desta máquina: {suggested}.",
   "cd044bb9c4bcb299": "Usar {suggested}",
   "079a0da47fea549a": "Quantos workers podem rodar nesta máquina ao mesmo tempo.",
+  "2e364071118402f0": "{plugin} está desativado, então a visualização do app não é exibida. O resultado em texto da ferramenta é exibido no lugar.",
+  "ddc14679e6ee7f68": "Visualização do app de {plugin} ({source})",
   "22dda0417a630a2e": "Mostrar visualizações de apps das ferramentas",
   "4823ccd183e30468": "As visualizações de apps estão desativadas neste ambiente. O resultado em texto da ferramenta é mostrado no lugar.",
   "6d58c7f4aea5a260": "Mostrar visualizações de apps das ferramentas",

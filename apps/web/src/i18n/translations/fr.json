@@ -4000,6 +4000,8 @@
   "ac3eb2bb75189378": "Suggéré pour les {cpuCount} cœurs de processeur et les {memoryGb} Go de mémoire de cette machine : {suggested}.",
   "cd044bb9c4bcb299": "Utiliser {suggested}",
   "079a0da47fea549a": "Nombre de workers pouvant tourner en même temps sur cette machine.",
+  "2e364071118402f0": "{plugin} est désactivé, sa vue d'app n'est donc pas affichée. Le résultat texte de l'outil est affiché à la place.",
+  "ddc14679e6ee7f68": "Vue d'app de {plugin} ({source})",
   "22dda0417a630a2e": "Afficher les vues d'app des outils",
   "4823ccd183e30468": "Les vues d'app sont désactivées dans cet environnement. Le résultat texte de l'outil est affiché à la place.",
   "6d58c7f4aea5a260": "Afficher les vues d'app des outils",

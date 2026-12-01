@@ -1,24 +1,63 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import type { ReactNode } from "react";
 
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "~/hooks/useSettings";
+import { useAgentdPlugins } from "~/lib/agentdState";
+import { useQuietThreadShell } from "~/state/entities";
 import { Switch } from "../ui/switch";
+import { usePluginOriginLabel } from "./AgentdPluginOrigin";
+import { mcpAppViewPlugin } from "./mcpAppViews.logic";
 
 /**
- * An MCP app view from a tool result, unless views are off in its environment: then a line says
- * so and the tool's text result, shown above in the work log, is all there is.
+ * An MCP app view from a tool result, labelled with the plugin that gave its server. Views off in
+ * its environment, or that plugin off for the thread's project: a line says so and the tool's text
+ * result, shown above in the work log, is all there is.
  */
 export function McpAppViewGate(props: {
   readonly environmentId: EnvironmentId;
+  readonly threadRef: ScopedThreadRef | null;
+  readonly server: string;
   readonly children: ReactNode;
 }) {
+  const gt = useGT();
+  const originLabel = usePluginOriginLabel();
   const enabled = useEnvironmentSettings(props.environmentId, (s) => s.enableMcpAppViews);
-  if (enabled) return props.children;
+  const projectId = useQuietThreadShell(props.threadRef)?.projectId ?? null;
+  const plugins = useAgentdPlugins(props.environmentId, projectId);
+  const from = mcpAppViewPlugin(plugins.data?.plugins, props.server);
+  if (!enabled) {
+    return (
+      <p className="px-1 text-xs text-muted-foreground">
+        <T>App views are off in this environment. The tool's text result is shown instead.</T>
+      </p>
+    );
+  }
+  if (from.kind === "off") {
+    return (
+      <p className="px-1 text-xs text-muted-foreground">
+        {gt(
+          "{plugin} is off, so its app view is not shown. The tool's text result is shown instead.",
+          {
+            plugin: from.plugin.name,
+          },
+        )}
+      </p>
+    );
+  }
+  // One shape whether or not the label is known yet, so the frame is not mounted again when it is.
   return (
-    <p className="px-1 text-xs text-muted-foreground">
-      <T>App views are off in this environment. The tool's text result is shown instead.</T>
-    </p>
+    <>
+      {from.kind === "on" ? (
+        <p className="px-1 pb-1 text-xs text-muted-foreground">
+          {gt("App view from {plugin} ({source})", {
+            plugin: from.plugin.name,
+            source: originLabel(from.plugin.origin),
+          })}
+        </p>
+      ) : null}
+      {props.children}
+    </>
   );
 }
 

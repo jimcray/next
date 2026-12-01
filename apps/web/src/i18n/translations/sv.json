@@ -4000,6 +4000,8 @@
   "ac3eb2bb75189378": "Förslag för maskinens {cpuCount} CPU-kärnor och {memoryGb} GB minne: {suggested}.",
   "cd044bb9c4bcb299": "Använd {suggested}",
   "079a0da47fea549a": "Hur många workers som får köras samtidigt på den här maskinen.",
+  "2e364071118402f0": "{plugin} är avstängt, så dess appvy visas inte. Verktygets textresultat visas i stället.",
+  "ddc14679e6ee7f68": "Appvy från {plugin} ({source})",
   "22dda0417a630a2e": "Visa appvyer från verktyg",
   "4823ccd183e30468": "Appvyer är avstängda i den här miljön. Verktygets textresultat visas i stället.",
   "6d58c7f4aea5a260": "Visa appvyer från verktyg",
