@@ -11,7 +11,9 @@ a Computing Gateway's relay. The Noise tunnel and the device's credentials are u
 A 403 `relay_not_allowed` keeps nothing on the computer and fails with `reason: "relay_not_allowed"`.
 Settings then shows the plan message with a link to the Console's Plans page. A browser that the
 relay refuses for the same reason (close 4405) shows that message on the hosted `/pair` page,
-because the browser relay transport now records refusals as mobile's does. Turning remote access on
+because the browser relay transport now records refusals as mobile's does. A browser already
+paired gets the same message in the chat's unavailable-environment banner, in place of the
+connection diagnosis (`RelayRefusalHeadline`). Turning remote access on
 never replaces a relay connected with `lnext relay connect`. `relayHost.disconnect` turns either
 relay off from the app, and the paired devices stay.
 
@@ -44,3 +46,5 @@ code is `apps/server/src/agentd/relay/libraosRelay.ts`, `apps/web/src/components
 - `apps/web/src/components/auth/PairingRouteSurface.tsx`: the plan message when the relay refused the link's computer as not allowed.
 - `apps/web/src/components/auth/PairingRouteSurface.browser.test.tsx`: a test of that message, and partial mocks.
 - `apps/web/src/i18n/translations/*.json`: the new strings, in every locale.
+- `apps/web/src/components/chat/useSystemComposerBanners.tsx`: the plan message in the unavailable-environment banner when the relay refused this browser as not allowed.
+- `docs/user/remote-access.md`: turning remote access on with LibraOS.
