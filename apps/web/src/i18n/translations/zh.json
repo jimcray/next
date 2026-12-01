@@ -4497,6 +4497,21 @@
   "1a52fbc8aa1453cd": "请在该环境中登录：",
   "5bd250b220ee92e3": "此项目不是 Git 仓库。",
   "abd3e4b0ab4573a3": "Worker 会把工作提交到分支上。请在项目文件夹中运行以下命令，然后创建第一个提交：",
+  "b68cc26ead396e47": "已修复：LibraOS Engine 检查 {check} 现在通过了。",
+  "26bd231e0827bbe3": "修复已运行，但 LibraOS Engine 检查 {check} 仍然失败。",
+  "8fc39883be6e6cd3": "修复未完成：{error}",
+  "aff0c98db03f52ab": "修复",
+  "fff98e6e49894e27": "手动修复",
+  "957ab2dfc2824f15": "正在修复…",
+  "fb949d18e6ef06e5": [
+    "将 LibraOS Engine 添加到 ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " 的设置中。"
+  ],
   "91da9ae63a2721e1": "要添加它们，请在该环境中运行：",
   "bf838fdca5910f8f": "云端 Worker",
   "066644fe3ef88185": "Workers",

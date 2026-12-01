@@ -95,6 +95,7 @@ vi.mock("~/lib/agentdState", async () => {
       cloudGitHubWait: { label: "github-wait" },
       cloudKeyFileFix: { permissionAtom: () => allowed },
       setGitIdentity: { permissionAtom: () => allowed },
+      connectAgent: { permissionAtom: () => allowed },
     },
     useAgentdStatus: () => ({
       data: {

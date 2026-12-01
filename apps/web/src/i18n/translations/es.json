@@ -4497,6 +4497,21 @@
   "1a52fbc8aa1453cd": "Inicia sesión en el entorno:",
   "5bd250b220ee92e3": "Este proyecto no es un repositorio Git.",
   "abd3e4b0ab4573a3": "Los workers confirman su trabajo en una rama. Ejecuta esto en la carpeta del proyecto y luego haz un primer commit:",
+  "b68cc26ead396e47": "Arreglado: la comprobación {check} de LibraOS Engine ya pasa.",
+  "26bd231e0827bbe3": "El arreglo se ejecutó, pero la comprobación {check} de LibraOS Engine sigue fallando.",
+  "8fc39883be6e6cd3": "El arreglo no terminó: {error}",
+  "aff0c98db03f52ab": "Arreglar",
+  "fff98e6e49894e27": "Arreglar a mano",
+  "957ab2dfc2824f15": "Arreglando…",
+  "fb949d18e6ef06e5": [
+    "Añade LibraOS Engine a la configuración de ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "91da9ae63a2721e1": "Para añadirlos, ejecuta esto en el entorno:",
   "bf838fdca5910f8f": "Cloud Workers",
   "066644fe3ef88185": "Workers",

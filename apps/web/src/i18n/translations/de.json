@@ -4498,6 +4498,21 @@
   "1a52fbc8aa1453cd": "Melde dich in der Umgebung an:",
   "5bd250b220ee92e3": "Dieses Projekt ist kein Git-Repository.",
   "abd3e4b0ab4573a3": "Worker committen ihre Arbeit auf einem Branch. Führe dies im Projektordner aus und erstelle dann einen ersten Commit:",
+  "b68cc26ead396e47": "Behoben: LibraOS-Engine-Prüfung {check} ist jetzt bestanden.",
+  "26bd231e0827bbe3": "Die Reparatur lief, aber die LibraOS-Engine-Prüfung {check} schlägt weiter fehl.",
+  "8fc39883be6e6cd3": "Die Reparatur wurde nicht abgeschlossen: {error}",
+  "aff0c98db03f52ab": "Reparieren",
+  "fff98e6e49894e27": "Von Hand reparieren",
+  "957ab2dfc2824f15": "Wird repariert…",
+  "fb949d18e6ef06e5": [
+    "Fügt LibraOS Engine zu den Einstellungen von ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " hinzu."
+  ],
   "91da9ae63a2721e1": "Um sie hinzuzufügen, führe dies in der Umgebung aus:",
   "bf838fdca5910f8f": "Cloud Workers",
   "066644fe3ef88185": "Workers",

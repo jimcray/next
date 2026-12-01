@@ -36,6 +36,21 @@ const WORKER_SIGN_IN_CHECK = {
 
 const SIGN_IN_CHECKS = new Set<string>(Object.values(WORKER_SIGN_IN_CHECK));
 
+// The checks `agentd connect <tool>` writes right again (agentd's connectFixes, internal/agentd/doctor.go).
+const CONNECT_FIXES = new Map<string, AgentdWorkerTool>([
+  ["claude-mcp", "claude"],
+  ["claude-hooks", "claude"],
+  ["claude-approval", "claude"],
+  ["codex-mcp", "codex"],
+  ["codex-approval", "codex"],
+  ["opencode-mcp", "opencode"],
+]);
+
+/** The tool whose `connect` fixes this check, or null when connect does not fix it. */
+export function connectFixFor(checkId: string): AgentdWorkerTool | null {
+  return CONNECT_FIXES.get(checkId) ?? null;
+}
+
 /** What a background worker needs before it starts, in the order they are checked. */
 export type WorkerPrerequisite = "engine" | "sign-in" | "repository";
 

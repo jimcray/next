@@ -4496,6 +4496,20 @@
   "1a52fbc8aa1453cd": "이 환경에서 로그인하세요:",
   "5bd250b220ee92e3": "이 프로젝트는 Git 저장소가 아닙니다.",
   "abd3e4b0ab4573a3": "Worker는 작업을 브랜치에 커밋합니다. 프로젝트 폴더에서 다음을 실행한 뒤 첫 커밋을 만드세요:",
+  "b68cc26ead396e47": "수정됨: LibraOS Engine 검사 {check}이(가) 이제 통과합니다.",
+  "26bd231e0827bbe3": "수정을 실행했지만 LibraOS Engine 검사 {check}이(가) 여전히 실패합니다.",
+  "8fc39883be6e6cd3": "수정을 끝내지 못했습니다: {error}",
+  "aff0c98db03f52ab": "수정",
+  "fff98e6e49894e27": "직접 수정",
+  "957ab2dfc2824f15": "수정 중…",
+  "fb949d18e6ef06e5": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " 설정에 LibraOS Engine을 추가합니다."
+  ],
   "91da9ae63a2721e1": "추가하려면 이 환경에서 다음을 실행하세요:",
   "bf838fdca5910f8f": "Cloud Workers",
   "066644fe3ef88185": "Workers",
