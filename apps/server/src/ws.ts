@@ -774,6 +774,7 @@ const SPLIT_WS_RPC_PREFIXES = [
   "provider",
   "orchestration",
   "libraosGateway",
+  "customGateway",
 ] as const;
 type SplitWsRpc = Extract<
   ServerWsRpc,
