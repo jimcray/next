@@ -32,6 +32,7 @@ import { refusedRelayHostsAtom } from "../agentd/relay/browserRelayTransport";
 import { HostedPairingRouteSurface } from "./PairingRouteSurface";
 
 it("sends a link's pairing token only after the user confirms the backend", async () => {
+  window.localStorage.removeItem("libraos.trustedPairingBackends");
   state.connect.mockReset();
   state.relayLink = null;
   state.connect.mockResolvedValue(AsyncResult.success(undefined));
@@ -47,6 +48,27 @@ it("sends a link's pairing token only after the user confirms the backend", asyn
       pairingCode: "one-time",
     }),
   );
+});
+
+it("pairs without asking again with a backend this browser already added", async () => {
+  window.localStorage.removeItem("libraos.trustedPairingBackends");
+  state.relayLink = null;
+  state.connect.mockReset();
+  state.connect.mockResolvedValue(AsyncResult.success(undefined));
+  {
+    await using screen = await render(<HostedPairingRouteSurface />);
+    await screen.getByRole("button", { name: "Add backend" }).click();
+    await expect.element(screen.getByText("Backend paired")).toBeVisible();
+  }
+  state.connect.mockClear();
+  await using screen = await render(<HostedPairingRouteSurface />);
+  await expect.element(screen.getByText("Backend paired")).toBeVisible();
+  expect(state.connect).toHaveBeenCalledExactlyOnceWith({
+    host: "backend.example.com",
+    pairingCode: "one-time",
+  });
+  await expect.element(screen.getByRole("button", { name: "Add backend" })).not.toBeInTheDocument();
+  window.localStorage.removeItem("libraos.trustedPairingBackends");
 });
 
 it("says the plan lacks remote access when the relay refused the link's computer for it", async () => {

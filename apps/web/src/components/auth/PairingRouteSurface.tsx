@@ -10,7 +10,13 @@ import {
   stripPairingTokenFromUrl,
   submitServerAuthCredential,
 } from "../../environments/primary";
-import { markHostedPairingSubmitted, readHostedPairingRequest } from "../../hostedPairing";
+import {
+  isTrustedBackend,
+  markHostedPairingSubmitted,
+  readHostedPairingRequest,
+  rememberTrustedBackend,
+  trustedBackendId,
+} from "../../hostedPairing";
 import {
   isBlockedAsMixedContent,
   relayPairingUrl,
@@ -157,10 +163,10 @@ export function HostedPairingRouteSurface() {
   });
   const [request] = useState(readHostedPairingRequest);
   const [relayLink] = useState(() => relayPairingUrl(window.location.href));
-  const [relayLabel] = useState(() => {
-    const route = relayLink === null ? null : readRelayRouteFromUrl(relayLink);
-    return route === null ? null : relayHostLabel(route.hostId);
-  });
+  const [relayRoute] = useState(() =>
+    relayLink === null ? null : readRelayRouteFromUrl(relayLink),
+  );
+  const relayLabel = relayRoute === null ? null : relayHostLabel(relayRoute.hostId);
   const relayRefusal = useAtomValue(refusedRelayHostsAtom).get(relayLabel ?? "") ?? null;
   // The origin shows the scheme along with the host.
   const [origin] = useState(() => {
@@ -174,8 +180,11 @@ export function HostedPairingRouteSurface() {
     }
   });
   const gt = useGT();
+  const [backendId] = useState(() => (origin ? trustedBackendId(origin, relayRoute) : null));
+  // A backend this browser has already added pairs without asking again.
+  const [trusted] = useState(() => isTrustedBackend(backendId));
   const [status, setStatus] = useState<"confirm" | "pairing" | "paired" | "error">(
-    origin ? "confirm" : "error",
+    origin ? (trusted ? "pairing" : "confirm") : "error",
   );
   const [message, setMessage] = useState(() =>
     origin
@@ -220,6 +229,7 @@ export function HostedPairingRouteSurface() {
         : { pairingUrl: relayLink },
     );
     if (result._tag === "Success") {
+      rememberTrustedBackend(backendId);
       setStatus("paired");
       setMessage(
         request.label
@@ -239,6 +249,17 @@ export function HostedPairingRouteSurface() {
       ),
     );
   };
+
+  const autoPair = useEffectEvent(() => {
+    void submitHostedPairingRequest();
+  });
+  const autoPairedRef = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- submits the one-time token to a backend this browser already added, once on load, in place of the confirm click
+  useEffect(() => {
+    if (!trusted || autoPairedRef.current) return;
+    autoPairedRef.current = true;
+    autoPair();
+  }, [trusted]);
 
   return (
     <StandalonePage>
