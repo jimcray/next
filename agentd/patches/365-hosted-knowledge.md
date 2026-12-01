@@ -14,6 +14,11 @@ unavailable (not set up, EULA not accepted with `libraos-core init`, Engine too 
 Runtime configured, a key missing the scope with a link to Console's API keys page, Engine's own
 error) and stays while the base is on even when LibraOS is signed out, so it can be turned off.
 
+Providers: the switch is LibraOS Engine's, not an agent's, so it holds the same for Claude Code,
+Codex, opencode and Pi. Each reaches LibraOS Engine's search and ask through the MCP server
+`libraos-core connect` registers for it, and those use the hosted copy once it is on. No provider
+adapter changes.
+
 Ours (no upstream counterpart):
 
 - `packages/contracts/src/agentdHostedKnowledge.ts` — Status, preview, connect and disconnect shapes and the error reasons.
@@ -39,13 +44,13 @@ Upstream files changed:
 - `apps/server/src/server.ts` — The HostedKnowledge layer in the agentd layers.
 - `apps/web/src/components/settings/ProviderSettingsPanel.tsx` — The row below the LibraOS card.
 - `apps/web/src/i18n/translations/*.json` — 38 new strings (`vp run i18n:generate`), English values in every locale.
+- `apps/mobile/src/i18n/translations/*.json` — 10 new phone strings (`vp run i18n:generate`), English values in every locale.
 - `docs/user/welcome-page.md`, `docs/user/customize.md` — The hosted knowledge base and where it is.
 
 Not done:
 
 - The last upload time: LibraOS Engine reports none (no command shows `cloud_kb_docs.synced`), so the row shows documents and size only.
-- Translations: the 38 new strings carry English in every locale until a translation pass.
+- Translations: the new web and phone strings carry English in every locale until a translation pass.
 - Turning it on or off from a phone: the phone shows the state or why it is unavailable and says to change it on the computer, where the preview of that computer's ledger is shown before anything is uploaded.
-- Mobile translations: the new phone strings are not in `apps/mobile/src/i18n/translations` yet (`vp run i18n:generate` was not run for this change); they show in English until it is.
 - No MCP tool: Next's MCP surface exposes no LibraOS or Cloud settings actions to join, and a tool that turns it on would let an agent upload the whole ledger without the person seeing the preview. Agents already read the state from LibraOS Engine (`doctor`).
 - Until LibraOS Engine knows the workspace address on its own (libraos/core#1353), the person types it once; Next does not learn it from the sign-in.
