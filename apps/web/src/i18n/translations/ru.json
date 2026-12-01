@@ -3590,6 +3590,7 @@
   "fbfe0670ec81534a": "Checking your LibraOS account…",
   "c010d6649a007125": "Эта версия LibraOS Engine не смогла принять ваш выбор для фоновых воркеров, поэтому они сначала спрашивают. См. Настройки → Воркеры.",
   "e2db77e5b9643175": "Optional: link your LibraOS account to run tasks on Cloud Workers.",
+  "fe52cec33306562c": "Cloud Workers are set up.",
   "fb4516dffeebe159": "Готово",
   "025538a612b475ea": "Skip",
   "9722370bdfc4896c": "Hand a task to a worker with a goal, a check and a budget, and keep working while it runs.",
@@ -3781,6 +3782,58 @@
   "d3005d337f16bbdc": "Разрешить Claude Code работать в {folder}?",
   "6c62d552e545baa3": "Claude Code ещё не работал в этой папке. Исполнитель может читать, изменять и запускать в ней файлы. Доверяйте ей, только если доверяете её содержимому. Это сохраняется в настройках Claude Code только для этой папки.",
   "6bf889f29dcdea14": "Доверять папке",
+  "a9997b92e2d87fc3": "Проверка доступа к GitHub…",
+  "5b4483fdd7a42413": "Не удалось проверить доступ к GitHub для Cloud Workers.",
+  "3d9ff1522d227a79": "Подключите GitHub, чтобы запускать задачи в Cloud Workers.",
+  "96741455aaea65f6": "Срок подключения к GitHub истёк или оно было отозвано. Подключите GitHub заново.",
+  "b6983822486b348f": "Вашему аккаунту GitHub нужен доступ на запись в этот репозиторий.",
+  "bf99bd109a3cd995": "Аккаунту {login} нужен доступ на запись в этот репозиторий на GitHub.",
+  "324583172d5ad223": "Cloud Workers не удалось найти этот репозиторий с помощью подключённого аккаунта GitHub.",
+  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
+  "2a391293f0f9ada7": [
+    "Подключён аккаунт ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "a6ec915b472fe055": [
+    "Подтвердите подключение к GitHub в браузере. Убедитесь, что на странице показан код ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "086b52dff1a5bcf3": "Открыть страницу подключения GitHub",
+  "100b0fbb4ead9b51": "Это подключение не позволяет подключить GitHub.",
+  "a22f5ebdf28daccb": "Срок действия кода подключения к GitHub истёк. Попробуйте снова.",
+  "609f2bc05c4c241c": "Подключение к GitHub отклонено. Можно попробовать снова.",
+  "d0025b276a5f45dc": "Не удалось подключить GitHub. Попробуйте снова.",
+  "57c1ba3e5258175f": "Подключение к GitHub…",
+  "9634b45b11809121": "Подключить GitHub заново",
+  "72ba9e9758802305": "Подключить GitHub",
+  "c5cf620a637909bf": "Открыть репозиторий на GitHub",
+  "7e72bce4f4242ac8": [
+    "GitHub: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " может отправлять изменения в ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -3795,10 +3848,21 @@
     }
   ],
   "efa55bbb1d3aa45e": "Проверить изменения",
+  "582cb9672eeae3e4": "GitHub подключён",
+  "55ac0bce7ae32518": [
+    "Приложение GitHub установлено в ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "2ba0ab6c04619f1d": "Установите приложение GitHub после подключения GitHub.",
+  "4ff5097251d6ca7f": "Установите приложение GitHub в каждом репозитории, который хотите использовать для облачных задач.",
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "31f4af441a6854c9": [
     "Подтвердите в браузере, чтобы включить Cloud Workers. Убедитесь, что на странице показан код",
     " ",
@@ -4486,7 +4550,6 @@
   "32b1f76f321a351e": "Git-репозиторий",
   "a9f14d01cdb4969e": "имя и почта для Git",
   "22db8b503d3c3c3b": "Ещё нужно: {items}",
-  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
   "ae8470f8ec58cfa1": "Не удалось прочитать origin этого checkout для Cloud Workers. Повторите попытку или выберите «Изменить» и выключите «Run in the cloud», чтобы выполнить задачу здесь.",
   "576d127b20ad5743": "Не удалось связаться с LibraOS Engine для проверки Cloud Workers. Повторите попытку или выберите «Изменить» и выключите «Run in the cloud», чтобы выполнить задачу здесь.",
   "a4aff358558707df": "This session has no project working directory.",

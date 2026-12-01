@@ -3,6 +3,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AgentdCommandError,
+  type AgentdCloudGitHubRefusal,
   type AgentdStartTaskResult,
   type AgentdTaskDefaults,
   type EnvironmentId,
@@ -47,10 +48,10 @@ import { useAgentdState, useWorkerReadinessText, WorkerReadinessNotice } from ".
 const isCommandError = Schema.is(AgentdCommandError);
 
 /** The session's project directory, where a task from it runs; a draft thread uses its project's. */
-export function useTaskDirectory(threadRef: ScopedThreadRef) {
+export function useTaskDirectory(threadRef: ScopedThreadRef | null) {
   const thread = useQuietThreadShell(threadRef);
   const draft = useComposerDraftStore((store) =>
-    thread ? null : store.getDraftThreadByRef(threadRef),
+    thread || threadRef === null ? null : store.getDraftThreadByRef(threadRef),
   );
   const source = thread ?? draft;
   const project = useProject(
@@ -79,6 +80,7 @@ export type TaskStartOutcome =
       readonly privateFile?: string;
     }
   | { readonly kind: "refused"; readonly reason: string }
+  | { readonly kind: "github-refused"; readonly reason: AgentdCloudGitHubRefusal }
   /** Claude Code never ran in folder: nothing started until the person trusts it. */
   | { readonly kind: "untrusted"; readonly folder: string };
 
@@ -388,6 +390,8 @@ export function useTaskPlan({
     const result = await startTask({ environmentId, input });
     if (result._tag === "Failure") {
       const failure = squashAtomCommandFailure(result);
+      if (isCommandError(failure) && failure.cloudGitHubRefusal !== undefined)
+        return { kind: "github-refused", reason: failure.cloudGitHubRefusal };
       if (isCommandError(failure) && failure.untrustedFolder !== undefined)
         return { kind: "untrusted", folder: failure.untrustedFolder };
       if (isCommandError(failure) && failure.wrongKeyFile !== undefined)

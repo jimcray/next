@@ -112,6 +112,18 @@ describe("RPC authorization scopes", () => {
     );
   });
 
+  it("restricts connecting a Cloud Workers GitHub account to environment maintainers", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentdCloudGitHubCheck)).toBe(
+      AuthOrchestrationReadScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentdCloudGitHubConnect)).toBe(
+      AuthEnvironmentMaintainScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentdCloudGitHubWait)).toBe(
+      AuthEnvironmentMaintainScope,
+    );
+  });
+
   it("lets file readers see a task folder and takes source control to add a repository to it", () => {
     expect(requiredScopeForRpcMethod(WS_METHODS.workspaceTaskFolder)).toBe(AuthFilesystemReadScope);
     expect(requiredScopeForRpcMethod(WS_METHODS.workspaceAddTaskFolderRepository)).toBe(

@@ -3592,6 +3592,7 @@
   "fbfe0670ec81534a": "正在检查你的 LibraOS 账户…",
   "c010d6649a007125": "此版本的 LibraOS Engine 无法接收你对后台 worker 的选择，因此它们会先询问。请查看 设置 → Workers。",
   "e2db77e5b9643175": "可选：关联你的 LibraOS 账户，即可在 Cloud Workers 上运行任务。",
+  "fe52cec33306562c": "Cloud Workers 已设置好。",
   "fb4516dffeebe159": "完成",
   "025538a612b475ea": "跳过",
   "9722370bdfc4896c": "把任务交给 worker，附上目标、检查和预算，它运行时你可以继续工作。",
@@ -3781,6 +3782,58 @@
   "d3005d337f16bbdc": "允许 Claude Code 在 {folder} 中工作?",
   "6c62d552e545baa3": "Claude Code 之前未在此文件夹中工作过。Worker 可以读取、修改和运行其中的文件。仅当你信任其内容时才信任它。此设置仅针对此文件夹保存在 Claude Code 的设置中。",
   "6bf889f29dcdea14": "信任文件夹",
+  "a9997b92e2d87fc3": "正在检查 GitHub 访问权限…",
+  "5b4483fdd7a42413": "无法检查 Cloud Workers 的 GitHub 访问权限。",
+  "3d9ff1522d227a79": "连接 GitHub 后即可在 Cloud Workers 上运行任务。",
+  "96741455aaea65f6": "你的 GitHub 连接已过期或被撤销。请重新连接 GitHub。",
+  "b6983822486b348f": "你的 GitHub 账号需要此仓库的写入权限。",
+  "bf99bd109a3cd995": "{login} 需要此 GitHub 仓库的写入权限。",
+  "324583172d5ad223": "Cloud Workers 无法使用你连接的 GitHub 账号找到此仓库。",
+  "cb6d9d23cb1d9316": "仓库所有者需要在这个仓库上安装 Cloud Workers GitHub App。",
+  "2a391293f0f9ada7": [
+    "已连接为 ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "a6ec915b472fe055": [
+    "请在浏览器中批准 GitHub 连接，并确认页面显示 ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "。"
+  ],
+  "086b52dff1a5bcf3": "打开 GitHub 连接页面",
+  "100b0fbb4ead9b51": "此连接无法连接 GitHub。",
+  "a22f5ebdf28daccb": "GitHub 连接验证码已过期。请重试。",
+  "609f2bc05c4c241c": "GitHub 连接已被拒绝。你可以重试。",
+  "d0025b276a5f45dc": "无法连接 GitHub。请重试。",
+  "57c1ba3e5258175f": "正在启动 GitHub 连接…",
+  "9634b45b11809121": "重新连接 GitHub",
+  "72ba9e9758802305": "连接 GitHub",
+  "c5cf620a637909bf": "在 GitHub 上打开仓库",
+  "7e72bce4f4242ac8": [
+    "GitHub：",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " 可以推送到 ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "70227be0635ae14a": "分支 {branch} 与默认分支的差异，在 {checkout} 中比较。",
   "3516a93a69d05010": "正在从 GitHub 获取分支…",
   "98d35a12a5e5b9a8": "这个分支与默认分支没有差异。",
@@ -3795,10 +3848,21 @@
     }
   ],
   "efa55bbb1d3aa45e": "查看更改",
+  "582cb9672eeae3e4": "GitHub 已连接",
+  "55ac0bce7ae32518": [
+    "GitHub App 已安装到 ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "。"
+  ],
+  "2ba0ab6c04619f1d": "连接 GitHub 后再安装 GitHub App。",
+  "4ff5097251d6ca7f": "请在每个要用于云任务的仓库上安装 GitHub App。",
   "159e6e46e277ba9c": "LibraOS Engine 无法设置 Cloud Workers。",
   "1cdcb8450d2249b5": "在 LibraOS Console 中打开 Cloud Workers 设置",
   "1b459a8c87861ade": "在 LibraOS Console 中创建 key",
-  "fe52cec33306562c": "Cloud Workers 已设置好。",
   "31f4af441a6854c9": [
     "请在浏览器中批准以开启 Cloud Workers。请确认页面显示",
     " ",
@@ -4486,7 +4550,6 @@
   "32b1f76f321a351e": "Git 仓库",
   "a9f14d01cdb4969e": "Git 姓名和邮箱",
   "22db8b503d3c3c3b": "仍需：{items}",
-  "cb6d9d23cb1d9316": "仓库所有者需要在这个仓库上安装 Cloud Workers GitHub App。",
   "ae8470f8ec58cfa1": "无法为 Cloud Workers 读取此检出的 origin。请重试，或选择“编辑”并关闭“在云端运行”，以在此处运行此任务。",
   "576d127b20ad5743": "无法连接 LibraOS Engine 以检查 Cloud Workers。请重试，或选择“编辑”并关闭“在云端运行”，以在此处运行此任务。",
   "a4aff358558707df": "此会话没有项目工作目录。",

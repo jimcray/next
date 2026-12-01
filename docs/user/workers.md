@@ -21,10 +21,15 @@ For a worker on your machine, the working directory must be a Git repository on 
 From `main` or `master`, the worker runs on a new branch in its own worktree and leaves your
 checkout alone.
 
-A cloud task on LibraOS Cloud Workers needs the LibraOS GitHub App installed on its GitHub
-repository, or it fails before it starts. With **Run in the cloud** ticked, **Install the GitHub
-App** opens the install page. An organization owner or repository admin installs it; anyone else
-can request it there.
+For LibraOS Cloud Workers, link your LibraOS account on the **LibraOS Engine** page. Choose
+**Connect GitHub** and check that the code on the approval page matches the one in Next.
+Use a GitHub account with write access to the repositories where you want to run tasks.
+
+Choose **Install the GitHub App** and select the repositories you want Cloud Workers to use.
+An organization owner or repository admin can install the App. Anyone else can request it
+from the same page. In **Hand to a worker**, turn on **Run in the cloud** to check both steps
+for the current repository.
+With an older LibraOS Engine, use **Install the GitHub App** to set up repository access.
 
 When a turn ends with work the agent says it could not finish, the reply offers **Run locally**,
 **Run in cloud** (once Cloud Workers are set up) and **Keep in chat**. The first two open **Hand to

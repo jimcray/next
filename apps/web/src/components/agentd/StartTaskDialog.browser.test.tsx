@@ -3,6 +3,9 @@ import "~/index.css";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   AgentdCommandError,
+  type AgentdCloudGitHubCheck,
+  type AgentdCloudGitHubConnectResult,
+  type AgentdCloudGitHubRefusal,
   type AgentdCloudKeyFileCheck,
   type AgentdCloudPlanState,
   type AgentdCloudSetup,
@@ -44,6 +47,9 @@ const state = vi.hoisted(() => ({
   signInCancel: vi.fn(),
   openSignInPage: vi.fn(),
   cloudRefresh: vi.fn(),
+  github: null as AgentdCloudGitHubCheck | null,
+  githubConnect: vi.fn(),
+  githubWait: vi.fn(),
   refresh: vi.fn(),
   branch: "feature/export",
   cloud: null as AgentdCloudSetup | null,
@@ -85,6 +91,8 @@ vi.mock("~/lib/agentdState", async () => {
       startTask: { permissionAtom: () => allowed },
       retryStart: { permissionAtom: () => allowed },
       cloudConfigure: { permissionAtom: () => allowed, label: "cloud-configure" },
+      cloudGitHubConnect: { permissionAtom: () => allowed, label: "github-connect" },
+      cloudGitHubWait: { label: "github-wait" },
       cloudKeyFileFix: { permissionAtom: () => allowed },
       setGitIdentity: { permissionAtom: () => allowed },
     },
@@ -111,6 +119,16 @@ vi.mock("~/lib/agentdState", async () => {
       error: state.cloudError,
       refresh: state.cloudRefresh,
     }),
+    useAgentdCloudGitHub: (_cwd: string | null, environmentId: EnvironmentId | null) => {
+      const [dataUpdatedAt, refresh] = useReducer((value: number) => value + 1, 1);
+      return {
+        data: environmentId === null ? null : state.github,
+        error: null,
+        isPending: false,
+        dataUpdatedAt,
+        refresh,
+      };
+    },
     useAgentdCloudKeyFile: (path: string | null) => {
       // A refresh reads the file's state again, as the real query does.
       const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -197,12 +215,19 @@ vi.mock("~/state/query", () => ({
   useEnvironmentQuery: () => ({ data: { isRepo: true, refName: state.branch }, error: null }),
 }));
 vi.mock("~/state/use-atom-command", () => ({
-  useAtomCommand: (command: unknown) =>
-    command === state.refresh
-      ? state.refresh
-      : (command as { label?: string }).label === "cloud-configure"
-        ? state.configure
-        : state.start,
+  useAtomCommand: (command: unknown) => {
+    if (command === state.refresh) return state.refresh;
+    switch ((command as { label?: string }).label) {
+      case "cloud-configure":
+        return state.configure;
+      case "github-connect":
+        return state.githubConnect;
+      case "github-wait":
+        return state.githubWait;
+      default:
+        return state.start;
+    }
+  },
 }));
 
 const thread = makeThreadFixture({ worktreePath: "/repo/worktrees/export" });
@@ -219,6 +244,9 @@ function setup(
   __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, ...settings });
   state.branch = branch;
   state.cloud = null;
+  state.github = null;
+  state.githubConnect.mockReset();
+  state.githubWait.mockReset();
   state.others = [];
   state.defaults = { estimate: null, check: null };
   state.gateway = false;
@@ -1240,6 +1268,112 @@ it("asks for no account key while agentd won't say where it would send one", asy
 });
 
 const INSTALL_APP = "https://github.com/apps/libraos/installations/new";
+
+it("shows the code and connects GitHub after the Cloud Workers account is set up", async () => {
+  setup("feature/export", false);
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "not_connected", repository: null, login: null, installUrl: null };
+  const url = "https://console.libraos.com/github/connect/ghc_fake";
+  const attempt = "5ed11c5e-0303-4b63-8e44-6adb551c50e3";
+  state.githubConnect.mockResolvedValue(
+    AsyncResult.success({ state: "pending", url, code: "ABCD-1234", attempt }),
+  );
+  const terminal =
+    Promise.withResolvers<AsyncResult.Success<AgentdCloudGitHubConnectResult, never>>();
+  state.githubWait.mockReturnValue(terminal.promise);
+  await using screen = await render(<AgentdPageCloud environmentId={thread.environmentId} />);
+  const replace = vi.fn();
+  using _open = vi.spyOn(window, "open").mockReturnValue({
+    closed: false,
+    opener: window,
+    location: { replace },
+  } as unknown as Window);
+  await expect
+    .element(screen.getByRole("link", { name: "Install the GitHub App" }))
+    .not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Connect GitHub" }).click();
+  await expect.element(screen.getByText("ABCD-1234", { exact: true })).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: "Open GitHub connection page" }))
+    .toHaveAttribute("href", url);
+  expect(replace).toHaveBeenCalledWith(url);
+  state.github = { state: "connected", login: "octo" };
+  terminal.resolve(AsyncResult.success({ state: "connected", login: "octo" }));
+  await expect.element(screen.getByText("Connected as octo")).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: "Install the GitHub App" }))
+    .toHaveAttribute("href", INSTALL_APP);
+});
+
+it("checks both GitHub steps before enabling cloud Start and rechecks on focus", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  const repo = "acme/app";
+  const denial = { repository: repo, login: null, installUrl: null };
+  state.github = { state: "not_connected", ...denial };
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await expect.element(page.getByRole("button", { name: "Connect GitHub" })).toBeVisible();
+  await expect.element(start).toBeDisabled();
+  state.github = { state: "no_push", ...denial, login: "octo" };
+  window.dispatchEvent(new Event("focus"));
+  await expect
+    .element(page.getByRole("link", { name: "Open repository on GitHub" }))
+    .toHaveAttribute("href", "https://github.com/acme/app");
+  await expect.element(start).toBeDisabled();
+  state.github = { state: "app_not_installed", ...denial, login: "octo", installUrl: INSTALL_APP };
+  window.dispatchEvent(new Event("focus"));
+  await expect
+    .element(page.getByRole("link", { name: "Install the GitHub App" }))
+    .toHaveAttribute("href", INSTALL_APP);
+  await expect.element(start).toBeDisabled();
+  state.github = { state: "ready", repository: repo, login: "octo" };
+  window.dispatchEvent(new Event("focus"));
+  await expect.element(page.getByText("GitHub: octo can push to acme/app")).toBeVisible();
+  await expect
+    .element(page.getByRole("link", { name: "Install the GitHub App" }))
+    .not.toBeInTheDocument();
+  await expect.element(start).toBeEnabled();
+  expect(state.start).not.toHaveBeenCalled();
+});
+
+it.each([
+  { reason: "not_connected", role: "button", action: "Connect GitHub" },
+  { reason: "no_push", role: "link", action: "Open repository on GitHub" },
+  { reason: "app_not_installed", role: "link", action: "Install the GitHub App" },
+] satisfies ReadonlyArray<{
+  reason: AgentdCloudGitHubRefusal;
+  role: "button" | "link";
+  action: string;
+}>)(
+  "shows the action for a cloud Start the Engine refuses with $reason",
+  async ({ reason, role, action }) => {
+    setup("feature/export");
+    state.cloud = cloudReady({ githubAvailable: true });
+    state.github = { state: "ready", repository: "acme/app", login: "octo" };
+    state.start.mockResolvedValue(
+      AsyncResult.failure(
+        Cause.fail(
+          new AgentdCommandError({
+            message: "raw Engine refusal",
+            notSetUp: false,
+            cloudGitHubRefusal: reason,
+          }),
+        ),
+      ),
+    );
+    await using _screen = await renderDialog();
+    await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+    await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await start.click();
+    await expect.element(page.getByRole(role, { name: action })).toBeVisible();
+    await expect.element(page.getByText("raw Engine refusal")).not.toBeInTheDocument();
+    await expect.element(start).toBeDisabled();
+  },
+);
 
 it("says a LibraOS cloud task needs the GitHub App on its repository and links its install page", async () => {
   setup("feature/export");

@@ -3590,6 +3590,7 @@
   "fbfe0670ec81534a": "Checking your LibraOS account…",
   "c010d6649a007125": "Esta versión de LibraOS Engine no pudo aplicar tu elección sobre los workers en segundo plano, así que preguntan primero. Consulta Ajustes → Workers.",
   "e2db77e5b9643175": "Optional: link your LibraOS account to run tasks on Cloud Workers.",
+  "fe52cec33306562c": "Cloud Workers are set up.",
   "fb4516dffeebe159": "Terminado",
   "025538a612b475ea": "Skip",
   "9722370bdfc4896c": "Hand a task to a worker with a goal, a check and a budget, and keep working while it runs.",
@@ -3781,6 +3782,58 @@
   "d3005d337f16bbdc": "¿Permitir que Claude Code trabaje en {folder}?",
   "6c62d552e545baa3": "Claude Code no ha trabajado antes en esta carpeta. Un worker puede leer, cambiar y ejecutar archivos en ella. Confía en ella solo si confías en su contenido. Esto se guarda en la configuración de Claude Code solo para esta carpeta.",
   "6bf889f29dcdea14": "Confiar en la carpeta",
+  "a9997b92e2d87fc3": "Comprobando el acceso a GitHub…",
+  "5b4483fdd7a42413": "No se pudo comprobar el acceso a GitHub para Cloud Workers.",
+  "3d9ff1522d227a79": "Conecta GitHub para ejecutar tareas en Cloud Workers.",
+  "96741455aaea65f6": "Tu conexión con GitHub ha caducado o se ha revocado. Vuelve a conectar GitHub.",
+  "b6983822486b348f": "Tu cuenta de GitHub necesita acceso de escritura a este repositorio.",
+  "bf99bd109a3cd995": "{login} necesita acceso de escritura a este repositorio en GitHub.",
+  "324583172d5ad223": "Cloud Workers no pudo encontrar este repositorio con tu cuenta de GitHub conectada.",
+  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
+  "2a391293f0f9ada7": [
+    "Conectado como ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "a6ec915b472fe055": [
+    "Aprueba la conexión con GitHub en tu navegador. Comprueba que la página muestre ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "086b52dff1a5bcf3": "Abrir la página de conexión con GitHub",
+  "100b0fbb4ead9b51": "Esta conexión no permite conectar GitHub.",
+  "a22f5ebdf28daccb": "El código de conexión con GitHub ha caducado. Inténtalo de nuevo.",
+  "609f2bc05c4c241c": "Se rechazó la conexión con GitHub. Puedes intentarlo de nuevo.",
+  "d0025b276a5f45dc": "No se pudo conectar GitHub. Inténtalo de nuevo.",
+  "57c1ba3e5258175f": "Iniciando la conexión con GitHub…",
+  "9634b45b11809121": "Volver a conectar GitHub",
+  "72ba9e9758802305": "Conectar GitHub",
+  "c5cf620a637909bf": "Abrir el repositorio en GitHub",
+  "7e72bce4f4242ac8": [
+    "GitHub: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " puede enviar cambios a ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -3795,10 +3848,21 @@
     }
   ],
   "efa55bbb1d3aa45e": "Revisar cambios",
+  "582cb9672eeae3e4": "GitHub conectado",
+  "55ac0bce7ae32518": [
+    "La aplicación de GitHub está instalada en ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
+  "2ba0ab6c04619f1d": "Instala la aplicación de GitHub después de conectar GitHub.",
+  "4ff5097251d6ca7f": "Instala la aplicación de GitHub en cada repositorio que quieras usar para tareas en la nube.",
   "159e6e46e277ba9c": "LibraOS Engine couldn’t set up Cloud Workers.",
   "1cdcb8450d2249b5": "Open Cloud Workers setup in LibraOS Console",
   "1b459a8c87861ade": "Create a key in LibraOS Console",
-  "fe52cec33306562c": "Cloud Workers are set up.",
   "31f4af441a6854c9": [
     "Aprueba en tu navegador para activar Cloud Workers. Comprueba que la página muestra",
     " ",
@@ -4486,7 +4550,6 @@
   "32b1f76f321a351e": "repositorio Git",
   "a9f14d01cdb4969e": "nombre y correo de Git",
   "22db8b503d3c3c3b": "Aún falta: {items}",
-  "cb6d9d23cb1d9316": "The repository owner must install the Cloud Workers GitHub App on this repository.",
   "ae8470f8ec58cfa1": "No se pudo leer el origin de este checkout para Cloud Workers. Reinténtalo o elige «Editar» y desactiva «Run in the cloud» para ejecutar esta tarea aquí.",
   "576d127b20ad5743": "No se pudo contactar con LibraOS Engine para comprobar Cloud Workers. Reinténtalo o elige «Editar» y desactiva «Run in the cloud» para ejecutar esta tarea aquí.",
   "a4aff358558707df": "This session has no project working directory.",
