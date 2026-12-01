@@ -1,4 +1,10 @@
-import type { EnvironmentId, RelayHostRevokeResult, RelayHostStatus } from "@t3tools/contracts";
+import {
+  LibraosGatewayError,
+  type EnvironmentId,
+  type RelayHostRevokeResult,
+  type RelayHostStatus,
+} from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -12,7 +18,11 @@ const state = vi.hoisted(() => ({
   isPending: false,
   canRevoke: true,
   revoke: vi.fn(),
+  disconnect: vi.fn(),
   confirm: vi.fn(),
+  signInStart: vi.fn(),
+  signInWait: vi.fn(),
+  signInCancel: vi.fn(),
 }));
 
 vi.mock("../../lib/relayHostState", () => ({
@@ -22,7 +32,21 @@ vi.mock("../../lib/relayHostState", () => ({
     isPending: state.isPending,
     refresh: () => {},
   }),
-  useRelayHostCommands: () => ({ canRevoke: state.canRevoke, revokeDevice: state.revoke }),
+  useRelayHostCommands: () => ({
+    canRevoke: state.canRevoke,
+    revokeDevice: state.revoke,
+    canDisconnect: state.canRevoke,
+    disconnect: state.disconnect,
+  }),
+}));
+vi.mock("../../lib/libraosGatewayState", () => ({
+  openLibraosSignInPage: () => {},
+  useLibraosGatewayCommands: () => ({
+    canChange: true,
+    signInStart: state.signInStart,
+    signInWait: state.signInWait,
+    signInCancel: state.signInCancel,
+  }),
 }));
 vi.mock("../../state/environments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../state/environments")>()),
@@ -41,6 +65,7 @@ const connected: RelayHostStatus = {
     hostId: "host-1",
     online: true,
     notAllowed: false,
+    libraos: false,
   },
   devices: [
     { deviceId: "dev-1", label: "My phone", addedAt: PAIRED, lastConnectedAt: PAIRED },
@@ -48,7 +73,9 @@ const connected: RelayHostStatus = {
   ],
 };
 
-function setup(overrides: Partial<Omit<typeof state, "revoke" | "confirm">> = {}) {
+type Mocked = "revoke" | "disconnect" | "confirm" | "signInStart" | "signInWait" | "signInCancel";
+
+function setup(overrides: Partial<Omit<typeof state, Mocked>> = {}) {
   Object.assign(state, {
     status: connected,
     error: null,
@@ -57,6 +84,18 @@ function setup(overrides: Partial<Omit<typeof state, "revoke" | "confirm">> = {}
     ...overrides,
   });
   state.confirm.mockReset().mockResolvedValue(true);
+  state.disconnect.mockReset().mockResolvedValue(AsyncResult.success({ relay: null, devices: [] }));
+  state.signInStart.mockReset().mockResolvedValue(
+    AsyncResult.success({
+      purpose: "relay",
+      userCode: "ABCD-EFGH",
+      verificationUri: "https://console.example/device",
+      verificationUriComplete: "https://console.example/device?code=ABCD-EFGH",
+      expiresAt: Date.UTC(2026, 0, 1, 10, 10),
+    }),
+  );
+  state.signInWait.mockReset();
+  state.signInCancel.mockReset();
   state.revoke.mockReset().mockResolvedValue(
     AsyncResult.success({
       keyRemoved: true,
@@ -81,7 +120,8 @@ it("shows the relay, its connection and each relay device with when it last conn
 it("says how to turn the relay on when this computer has none", async () => {
   setup({ status: { relay: null, devices: [] } });
   await using _screen = await render(<RelaySettings />);
-  await expect.element(page.getByText(/is not connected to a relay/)).toBeVisible();
+  await expect.element(page.getByText("Remote access is off")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Turn on remote access" })).toBeVisible();
   await expect
     .element(page.getByText("lnext relay connect <relay-url> --token <token>"))
     .toBeVisible();
@@ -132,4 +172,54 @@ it("offers no Revoke to a session that cannot change access, and nothing to one 
   await using _screen = await render(<RelaySettings />);
   await expect.element(page.getByText(/cannot view this computer's relay/)).toBeVisible();
   await expect.element(page.getByText("My phone")).not.toBeInTheDocument();
+});
+
+it("turns on remote access with a LibraOS sign-in for the relay", async () => {
+  setup({ status: { relay: null, devices: [] } });
+  let finish: (value: unknown) => void = () => {};
+  state.signInWait.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await using _screen = await render(<RelaySettings />);
+  await page.getByRole("button", { name: "Turn on remote access" }).click();
+  await expect.element(page.getByText("ABCD-EFGH")).toBeVisible();
+  expect(state.signInStart).toHaveBeenCalledExactlyOnceWith({
+    environmentId,
+    input: { purpose: "relay" },
+  });
+  finish(AsyncResult.success({ account: null }));
+  await expect.element(page.getByText("ABCD-EFGH")).not.toBeInTheDocument();
+});
+
+it("shows the plan message with Plans when the account's plan has no remote access", async () => {
+  setup({ status: { relay: null, devices: [] } });
+  state.signInWait.mockResolvedValue(
+    AsyncResult.failure(
+      Cause.fail(
+        new LibraosGatewayError({
+          message: "Remote access isn't included in your LibraOS plan.",
+          reason: "relay_not_allowed",
+        }),
+      ),
+    ),
+  );
+  await using _screen = await render(<RelaySettings />);
+  await page.getByRole("button", { name: "Turn on remote access" }).click();
+  await expect.element(page.getByText(/isn't included in your LibraOS plan/)).toBeVisible();
+  await expect
+    .element(page.getByRole("link", { name: "Open Plans" }))
+    .toHaveAttribute("href", "https://console.libraos.com/plans");
+});
+
+it("turns off LibraOS remote access after the person confirms, and shows a refused plan", async () => {
+  const libraos: RelayHostStatus = {
+    ...connected,
+    relay: { ...connected.relay!, online: false, notAllowed: true, libraos: true },
+  };
+  setup({ status: libraos });
+  await using _screen = await render(<RelaySettings />);
+  await expect.element(page.getByText("Remote access through LibraOS")).toBeVisible();
+  await expect.element(page.getByRole("link", { name: "Open Plans" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await vi.waitFor(() =>
+    expect(state.disconnect).toHaveBeenCalledExactlyOnceWith({ environmentId, input: {} }),
+  );
 });

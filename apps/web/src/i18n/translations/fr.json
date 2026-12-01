@@ -4024,7 +4024,8 @@
   "a7c7bf41d6b72f87": "Personnaliser nécessite un accès en lecture à cet environnement.",
   "f7f8f978ca8711fa": "Relais",
   "d5c4d62add930abc": "Impossible de lire les réglages du relais : {error}",
-  "90a258fff61fd77e": "Désactivé",
+  "023974d01d6ea917": "L’accès à distance est désactivé",
+  "8d15f86fef05065f": "Accès à distance via LibraOS",
   "e027284f11f32b9e": "Le relais n’a pas encore communiqué son identifiant d’hôte à cet ordinateur.",
   "1ac45e840c7ff091": "Identifiant d’hôte {hostId}",
   "470bcdcc9f7a3dee": "Connexion",
@@ -4046,15 +4047,15 @@
   "c2cc71f1073116f4": "Révoquer",
   "33fff294d72270a0": "Cette connexion ne peut pas voir le relais de cet ordinateur ni ses appareils.",
   "b708627c1c887f47": "Lecture des réglages du relais…",
-  "d37f9ef6d8def872": [
-    "Cet ordinateur n’est connecté à aucun relais. Connectez-le avec",
+  "cade82967e85087a": [
+    "Connectez-vous à LibraOS pour joindre cet ordinateur depuis le web et les téléphones associés, où que vous soyez, avec un chiffrement de bout en bout. Ou connectez votre propre relais avec",
     " ",
     {
       "t": "code",
       "i": 1,
       "c": "lnext relay connect <relay-url> --token <token>"
     },
-    " pour que les téléphones associés le joignent depuis n’importe quel réseau."
+    "."
   ],
   "f3bd00a00b2bd87b": "Aucun appareil n’est associé par le relais. Un lien d’association créé quand le relais est actif associe le téléphone qui l’ouvre.",
   "d0e094905eebd4ed": "Travail restant",
@@ -10295,6 +10296,7 @@
   "d3866ead082d14e5": "Ajouter un raccourci clavier",
   "d4345c90894a3220": "Ouvrir keybindings.json",
   "e56a8d51219efaa0": "Aucun raccourci clavier ne correspond à votre recherche.",
+  "90a258fff61fd77e": "Désactivé",
   "4060244a7079a0d2": "À ma demande",
   "e88c9d8769544731": "Automatique",
   "ac9118aa6a7db240": "Les agents n'envoient aucun retour à l'équipe LibraOS Next.",
@@ -14227,6 +14229,27 @@
   "5d18537f82794deb": "L’environnement local est désactivé.",
   "d5ef094f40aedece": "Saisie du terminal",
   "f7046b10d49caab6": "Historique du terminal",
+  "bcdfb3a8896a25c6": "Désactiver l’accès à distance ?\nLes appareils associés ne pourront plus joindre cet ordinateur depuis d’autres réseaux. Ils restent associés pour quand vous le réactiverez.",
+  "8bcba9df1154e0b4": "L’accès à distance n’a pas été désactivé.",
+  "cd1b72cd1bdbfc79": "Désactivation…",
+  "b949b82e792e349d": "Désactiver",
+  "282567ad6d3ca736": "Activer l’accès à distance",
+  "6e62394589de0764": [
+    "Approuvez dans votre navigateur pour activer l’accès à distance. Vérifiez que la page affiche",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "4253a73232769b8e": "L’accès à distance n’est pas inclus dans votre offre LibraOS. Choisissez une offre qui l’inclut dans Offres.",
+  "5712e81d0c51a3c4": "Ouvrir Offres",
   "7c4e39de80247cf0": "Impossible d'enregistrer les clés du relais dans ce navigateur.",
   "24de858bbcf05f40": "Diapositive {number}",
   "368d650afefe9f19": "Ce navigateur ne peut pas afficher les diapositives.",

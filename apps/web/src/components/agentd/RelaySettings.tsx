@@ -9,6 +9,8 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import { formatAccessTimestamp } from "../settings/ConnectionsSettings.logic";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "../settings/settingsLayout";
 import { Button } from "../ui/button";
+import { TurnOffRemoteAccess, TurnOnRemoteAccess } from "./relay/LibraosRemoteAccess";
+import { RelayPlanNotice } from "./relay/RelayPlanNotice";
 
 /** Settings → Relay: what `lnext relay status|devices|revoke` show and do, for this computer. */
 export function RelaySettings() {
@@ -45,40 +47,60 @@ export function RelaySettings() {
         ) : status.relay === null ? (
           <SettingsRow
             id="relay-off"
-            title={gt("Off")}
+            title={gt("Remote access is off")}
             description={
-              <T>
-                This computer is not connected to a relay. Connect it with{" "}
-                <code>lnext relay connect &lt;relay-url&gt; --token &lt;token&gt;</code> so paired
-                phones reach it from any network.
-              </T>
+              <span className="block space-y-2">
+                <span className="block">
+                  <T>
+                    Sign in to LibraOS to reach this computer from the web and paired phones
+                    anywhere, end-to-end encrypted. Or connect your own relay with{" "}
+                    <code>lnext relay connect &lt;relay-url&gt; --token &lt;token&gt;</code>.
+                  </T>
+                </span>
+                <TurnOnRemoteAccess environmentId={environmentId} onTurnedOn={query.refresh} />
+              </span>
             }
           />
         ) : (
           <>
             <SettingsRow
               id="relay-route"
-              title={gt("Relay")}
+              title={status.relay.libraos ? gt("Remote access through LibraOS") : gt("Relay")}
               description={
-                status.relay.hostId === null
-                  ? gt("The relay has not told this computer its host id yet.")
-                  : gt("Host id {hostId}", { hostId: status.relay.hostId })
+                <span className="block">
+                  {status.relay.libraos ? (
+                    <span className="block break-all">{status.relay.relayUrl}</span>
+                  ) : null}
+                  {status.relay.hostId === null
+                    ? gt("The relay has not told this computer its host id yet.")
+                    : gt("Host id {hostId}", { hostId: status.relay.hostId })}
+                </span>
               }
-              control={<span className="break-all text-sm">{status.relay.relayUrl}</span>}
+              control={
+                status.relay.libraos ? (
+                  <TurnOffRemoteAccess environmentId={environmentId} />
+                ) : (
+                  <span className="break-all text-sm">{status.relay.relayUrl}</span>
+                )
+              }
             />
             <SettingsRow
               id="relay-connection"
               title={gt("Connection")}
               description={
-                status.relay.online
-                  ? gt("The server is connected to the relay; paired devices can reach it.")
-                  : status.relay.notAllowed
-                    ? gt(
-                        "Remote access isn't turned on for you, so the relay refused this computer. Ask your admin to turn it on in one of your plans; the server tries again on its own.",
-                      )
-                    : gt(
-                        "The server is not connected to the relay right now. It retries on its own while it runs.",
-                      )
+                status.relay.online ? (
+                  gt("The server is connected to the relay; paired devices can reach it.")
+                ) : status.relay.notAllowed && status.relay.libraos ? (
+                  <RelayPlanNotice />
+                ) : status.relay.notAllowed ? (
+                  gt(
+                    "Remote access isn't turned on for you, so the relay refused this computer. Ask your admin to turn it on in one of your plans; the server tries again on its own.",
+                  )
+                ) : (
+                  gt(
+                    "The server is not connected to the relay right now. It retries on its own while it runs.",
+                  )
+                )
               }
               control={
                 <span

@@ -4024,7 +4024,8 @@
   "a7c7bf41d6b72f87": "Customize requires read access to this environment.",
   "f7f8f978ca8711fa": "Relay",
   "d5c4d62add930abc": "The relay settings could not be read: {error}",
-  "90a258fff61fd77e": "Off",
+  "023974d01d6ea917": "Remote access is off",
+  "8d15f86fef05065f": "Remote access through LibraOS",
   "e027284f11f32b9e": "The relay has not told this computer its host id yet.",
   "1ac45e840c7ff091": "Host id {hostId}",
   "470bcdcc9f7a3dee": "Connection",
@@ -4046,15 +4047,15 @@
   "c2cc71f1073116f4": "Revoke",
   "33fff294d72270a0": "This connection cannot view this computer's relay or its devices.",
   "b708627c1c887f47": "Reading the relay settings…",
-  "d37f9ef6d8def872": [
-    "This computer is not connected to a relay. Connect it with",
+  "cade82967e85087a": [
+    "Sign in to LibraOS to reach this computer from the web and paired phones anywhere, end-to-end encrypted. Or connect your own relay with",
     " ",
     {
       "t": "code",
       "i": 1,
       "c": "lnext relay connect <relay-url> --token <token>"
     },
-    " so paired phones reach it from any network."
+    "."
   ],
   "f3bd00a00b2bd87b": "No devices are paired through the relay. A pairing link made while the relay is on pairs the phone that opens it.",
   "d0e094905eebd4ed": "Work left",
@@ -10303,6 +10304,7 @@
   "d3866ead082d14e5": "Add keybinding",
   "d4345c90894a3220": "Open keybindings.json",
   "e56a8d51219efaa0": "No keybindings match your search.",
+  "90a258fff61fd77e": "Off",
   "4060244a7079a0d2": "When I ask",
   "e88c9d8769544731": "Automatic",
   "ac9118aa6a7db240": "Agents send no feedback to the LibraOS Next team.",
@@ -14237,6 +14239,27 @@
   "5d18537f82794deb": "The local environment is disabled.",
   "d5ef094f40aedece": "Terminal input",
   "f7046b10d49caab6": "Terminal scrollback",
+  "bcdfb3a8896a25c6": "Turn off remote access?\nPaired devices can no longer reach this computer from other networks. They stay paired for when you turn it on again.",
+  "8bcba9df1154e0b4": "Remote access was not turned off.",
+  "cd1b72cd1bdbfc79": "Turning off…",
+  "b949b82e792e349d": "Turn off",
+  "282567ad6d3ca736": "Turn on remote access",
+  "6e62394589de0764": [
+    "Approve in your browser to turn on remote access. Check that the page shows",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "4253a73232769b8e": "Remote access isn't included in your LibraOS plan. Choose a plan that includes it on Plans.",
+  "5712e81d0c51a3c4": "Open Plans",
   "7c4e39de80247cf0": "Could not save the relay keys in this browser.",
   "24de858bbcf05f40": "Slide {number}",
   "368d650afefe9f19": "This browser cannot draw slides.",

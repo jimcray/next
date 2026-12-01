@@ -16,6 +16,10 @@ import {
   relayPairingUrl,
   stripRelayRouteFromLocation,
 } from "../agentd/relay/relayPairingLink";
+import { refusedRelayHostsAtom } from "../agentd/relay/browserRelayTransport";
+import { RelayPlanNotice } from "../agentd/relay/RelayPlanNotice";
+import { readRelayRouteFromUrl, relayHostLabel } from "@t3tools/relay-session/route";
+import { useAtomValue } from "@effect/atom-react";
 import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -153,6 +157,11 @@ export function HostedPairingRouteSurface() {
   });
   const [request] = useState(readHostedPairingRequest);
   const [relayLink] = useState(() => relayPairingUrl(window.location.href));
+  const [relayLabel] = useState(() => {
+    const route = relayLink === null ? null : readRelayRouteFromUrl(relayLink);
+    return route === null ? null : relayHostLabel(route.hostId);
+  });
+  const relayRefusal = useAtomValue(refusedRelayHostsAtom).get(relayLabel ?? "") ?? null;
   // The origin shows the scheme along with the host.
   const [origin] = useState(() => {
     if (!request) return null;
@@ -260,7 +269,9 @@ export function HostedPairingRouteSurface() {
       {status === "error" ? (
         <Alert variant="error" className="mt-5">
           <AlertDescription>
-            {relayLink !== null ? (
+            {relayLink !== null && relayRefusal === "not-allowed" ? (
+              <RelayPlanNotice />
+            ) : relayLink !== null ? (
               <T>
                 Neither the backend nor its relay answered. Check that LibraOS Next is running on
                 that computer and connected to the relay, then request a new pairing link.

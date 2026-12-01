@@ -24,7 +24,7 @@ export const LibraosGatewaySignIn = Schema.Struct({
   /**
    * connect: make a Gateway key and connect it; revoke: revoke the connected key, then disconnect;
    * cloud: give LibraOS Engine this device's Cloud Workers key, for an account already signed in;
-   * relay: register this computer with the LibraOS Console's relay (remote access), likewise.
+   * relay: register this computer with the LibraOS Console's relay (remote access).
    */
   purpose: LibraosGatewaySignInPurpose,
   userCode: Schema.String,

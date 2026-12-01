@@ -32,6 +32,14 @@ const revokeDevice = createEnvironmentRpcCommand(connectionAtomRuntime, {
     Effect.sync(() => registry.refresh(status({ environmentId: target.environmentId, input: {} }))),
 });
 
+const disconnect = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:relay-host:disconnect",
+  tag: WS_METHODS.relayHostDisconnect,
+  scheduler,
+  onSettled: (target, registry) =>
+    Effect.sync(() => registry.refresh(status({ environmentId: target.environmentId, input: {} }))),
+});
+
 /** Null until the environment's session can read access grants. */
 export function useRelayHostStatus(environmentId: EnvironmentId | null) {
   const canRead = useEnvironmentScope(environmentId, AuthAccessReadScope);
@@ -44,7 +52,9 @@ export function useRelayHostStatus(environmentId: EnvironmentId | null) {
 export function useRelayHostCommands(environmentId: EnvironmentId | null) {
   return {
     canRevoke: useAtomValue(revokeDevice.permissionAtom(environmentId)),
+    canDisconnect: useAtomValue(disconnect.permissionAtom(environmentId)),
     // The page says what failed itself, on the device's row.
     revokeDevice: useAtomCommand(revokeDevice, { reportFailure: false }),
+    disconnect: useAtomCommand(disconnect, { reportFailure: false }),
   };
 }

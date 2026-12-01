@@ -4024,7 +4024,8 @@
   "a7c7bf41d6b72f87": "Personalizar exige acesso de leitura a este ambiente.",
   "f7f8f978ca8711fa": "Relay",
   "d5c4d62add930abc": "Não foi possível ler as configurações do relay: {error}",
-  "90a258fff61fd77e": "Desativado",
+  "023974d01d6ea917": "O acesso remoto está desativado",
+  "8d15f86fef05065f": "Acesso remoto pelo LibraOS",
   "e027284f11f32b9e": "O relay ainda não informou a este computador o ID de host.",
   "1ac45e840c7ff091": "ID de host {hostId}",
   "470bcdcc9f7a3dee": "Conexão",
@@ -4046,15 +4047,15 @@
   "c2cc71f1073116f4": "Revogar",
   "33fff294d72270a0": "Esta conexão não pode ver o relay deste computador nem os dispositivos dele.",
   "b708627c1c887f47": "Lendo as configurações do relay…",
-  "d37f9ef6d8def872": [
-    "Este computador não está conectado a um relay. Conecte-o com",
+  "cade82967e85087a": [
+    "Entre no LibraOS para acessar este computador pela web e pelos celulares pareados de qualquer lugar, com criptografia de ponta a ponta. Ou conecte seu próprio relay com",
     " ",
     {
       "t": "code",
       "i": 1,
       "c": "lnext relay connect <relay-url> --token <token>"
     },
-    " para que celulares pareados o alcancem de qualquer rede."
+    "."
   ],
   "f3bd00a00b2bd87b": "Nenhum dispositivo está pareado pelo relay. Um link de pareamento criado com o relay ativo pareia o celular que o abrir.",
   "d0e094905eebd4ed": "Trabalho restante",
@@ -10294,6 +10295,7 @@
   "d3866ead082d14e5": "Adicionar atalho de teclado",
   "d4345c90894a3220": "Abrir keybindings.json",
   "e56a8d51219efaa0": "Nenhum atalho de teclado corresponde à sua pesquisa.",
+  "90a258fff61fd77e": "Desativado",
   "4060244a7079a0d2": "Quando eu pedir",
   "e88c9d8769544731": "Automático",
   "ac9118aa6a7db240": "Os agentes não enviam feedback para a equipe do LibraOS Next.",
@@ -14227,6 +14229,27 @@
   "5d18537f82794deb": "O ambiente local está desativado.",
   "d5ef094f40aedece": "Entrada do terminal",
   "f7046b10d49caab6": "Histórico de rolagem do terminal",
+  "bcdfb3a8896a25c6": "Desativar o acesso remoto?\nOs dispositivos pareados não vão mais acessar este computador de outras redes. Eles continuam pareados para quando você ativar de novo.",
+  "8bcba9df1154e0b4": "O acesso remoto não foi desativado.",
+  "cd1b72cd1bdbfc79": "Desativando…",
+  "b949b82e792e349d": "Desativar",
+  "282567ad6d3ca736": "Ativar o acesso remoto",
+  "6e62394589de0764": [
+    "Aprove no navegador para ativar o acesso remoto. Confira se a página mostra",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "4253a73232769b8e": "O acesso remoto não está incluído no seu plano do LibraOS. Escolha em Planos um plano que o inclua.",
+  "5712e81d0c51a3c4": "Abrir Planos",
   "7c4e39de80247cf0": "Não foi possível salvar as chaves do relay neste navegador.",
   "24de858bbcf05f40": "Slide {number}",
   "368d650afefe9f19": "Este navegador não consegue desenhar slides.",
