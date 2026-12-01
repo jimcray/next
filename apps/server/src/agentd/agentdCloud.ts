@@ -1,6 +1,7 @@
 import {
   AgentdCloudBudget,
   AgentdCloudKeyFile,
+  AgentdCloudPlanWindowName,
   AgentdCommandError,
   type AgentdCloudConfigureInput,
   type AgentdCloudConfigured,
@@ -59,7 +60,19 @@ const planDetails = Schema.decodeUnknownOption(
     worker_minutes_used: Schema.optionalKey(Schema.Unknown),
     worker_minutes_reserved: Schema.optionalKey(Schema.Unknown),
     worker_minutes_left: Schema.optionalKey(Schema.Unknown),
+    used_percent: Schema.optionalKey(Schema.Unknown),
+    reserved_percent: Schema.optionalKey(Schema.Unknown),
+    left_percent: Schema.optionalKey(Schema.Unknown),
+    available_now_percent: Schema.optionalKey(Schema.Unknown),
+    windows: Schema.optionalKey(Schema.Unknown),
     month_ends_at: Schema.optionalKey(Schema.Unknown),
+  }),
+);
+const planWindowDetails = Schema.decodeUnknownOption(
+  Schema.Struct({
+    name: AgentdCloudPlanWindowName,
+    used_percent: Schema.optionalKey(Schema.Unknown),
+    resets_at: Schema.optionalKey(Schema.Unknown),
   }),
 );
 const offerReceipt = Schema.decodeUnknownOption(
@@ -133,14 +146,24 @@ function configText(stdout: string): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-function usdAmount(value: unknown): number | null {
-  const usd = typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : value;
-  return typeof usd === "number" && Number.isFinite(usd) ? usd : null;
+function decimalAmount(value: unknown): number | null {
+  const amount =
+    typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : value;
+  return typeof amount === "number" && Number.isFinite(amount) ? amount : null;
 }
 
 function minutes(value: unknown): number | null {
-  const amount = usdAmount(value);
+  const amount = decimalAmount(value);
   return amount !== null && amount >= 0 ? amount : null;
+}
+
+function percent(value: unknown): number | null {
+  const amount = decimalAmount(value);
+  return amount !== null && amount >= 0 && amount <= 100 ? amount : null;
+}
+
+function planTimestamp(value: unknown): string | null {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
 /** A plan account's `plan` object; null for an account without one or one that isn't an object. */
@@ -149,7 +172,7 @@ function planUsage(value: unknown): AgentdCloudPlanUsage | null {
   const decoded = planDetails(value);
   if (decoded._tag === "None") return null;
   const plan = decoded.value;
-  const ends = plan.month_ends_at;
+  const windows: readonly unknown[] = Array.isArray(plan.windows) ? plan.windows : [];
   const name = typeof plan.name === "string" && plan.name.trim() !== "" ? plan.name.trim() : null;
   return {
     name,
@@ -157,7 +180,20 @@ function planUsage(value: unknown): AgentdCloudPlanUsage | null {
     usedMinutes: minutes(plan.worker_minutes_used),
     reservedMinutes: minutes(plan.worker_minutes_reserved),
     leftMinutes: minutes(plan.worker_minutes_left),
-    monthEndsAt: typeof ends === "string" && !Number.isNaN(Date.parse(ends)) ? ends : null,
+    usedPercent: percent(plan.used_percent),
+    reservedPercent: percent(plan.reserved_percent),
+    leftPercent: percent(plan.left_percent),
+    availableNowPercent: percent(plan.available_now_percent),
+    windows: windows.flatMap((value) => {
+      const decoded = planWindowDetails(value);
+      if (decoded._tag === "None") return [];
+      const window = decoded.value;
+      const usedPercent = percent(window.used_percent);
+      return usedPercent === null
+        ? []
+        : [{ name: window.name, usedPercent, resetsAt: planTimestamp(window.resets_at) }];
+    }),
+    monthEndsAt: planTimestamp(plan.month_ends_at),
   };
 }
 
@@ -255,7 +291,7 @@ function readBalance(stdout: string) {
   const parsed = balanceJson(stdout);
   if (parsed._tag === "None") return { ...emptySetup, balanceText: stdout.trim() || null };
   const details = balanceDetails(parsed.value);
-  const balanceUsd = usdAmount(
+  const balanceUsd = decimalAmount(
     details._tag === "Some" ? (details.value.available_usd ?? details.value.balance_usd) : null,
   );
   return {
@@ -472,7 +508,7 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     const result = configuredResult(stdout);
     const balance = result._tag === "Some" ? result.value.balance : null;
     return {
-      balanceUsd: usdAmount(balance?.available_usd ?? balance?.balance_usd),
+      balanceUsd: decimalAmount(balance?.available_usd ?? balance?.balance_usd),
     } satisfies AgentdCloudConfigured;
   });
 

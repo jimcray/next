@@ -37,10 +37,10 @@ const offered = (overrides: Partial<LibraosGatewayPlans> = {}): LibraosGatewayPl
   plans: [
     {
       id: "personal",
-      name: "Personal",
-      priceUsd: 20,
+      name: "Plus",
+      priceUsd: 9,
       interval: "month",
-      summary: "For one person.",
+      summary: "Model use and Cloud Worker time included.",
       state: "available",
     },
     {
@@ -125,16 +125,18 @@ it("says it is reading the plans, and offers Retry when they cannot be read", as
 it("shows a card per plan with Console's name, price and summary, and subscribes to one", async () => {
   const subscribe = setup({ data: offered() });
   await using screen = await render(<LibraosPlansPanel environmentId={environmentId} />);
-  await expect.element(card("Personal").getByText("$20 per month")).toBeVisible();
-  await expect.element(card("Personal").getByText("For one person.")).toBeVisible();
+  await expect.element(card("Plus").getByText("$9 per month")).toBeVisible();
+  await expect
+    .element(card("Plus").getByText("Model use and Cloud Worker time included."))
+    .toBeVisible();
   await expect.element(card("Pro").getByText("$480 per year")).toBeVisible();
   await expect.element(card("Team").getByText("Coming soon")).toBeVisible();
   expect(card("Team").getByRole("button").elements()).toHaveLength(0);
   expect(card("Legacy").getByRole("button").elements()).toHaveLength(0);
   expect(screen.container.querySelectorAll("a, button")).toHaveLength(2);
   await expect.element(page.getByRole("link", { name: "Manage plan" })).not.toBeInTheDocument();
-  await card("Pro").getByRole("button", { name: "Subscribe to Pro" }).click();
-  expect(subscribe).toHaveBeenCalledExactlyOnceWith("pro");
+  await card("Plus").getByRole("button", { name: "Subscribe to Plus" }).click();
+  expect(subscribe).toHaveBeenCalledExactlyOnceWith("personal");
 });
 
 it("marks the current plan and links Console to manage it", async () => {
@@ -148,8 +150,8 @@ it("marks the current plan and links Console to manage it", async () => {
     },
   });
   await using _screen = await render(<LibraosPlansPanel environmentId={environmentId} />);
-  await expect.element(card("Personal").getByText("Current plan")).toBeVisible();
-  expect(card("Personal").getByRole("button").elements()).toHaveLength(0);
+  await expect.element(card("Plus").getByText("Current plan")).toBeVisible();
+  expect(card("Plus").getByRole("button").elements()).toHaveLength(0);
   await expect
     .element(page.getByRole("link", { name: "Manage plan" }))
     .toHaveAttribute("href", MANAGE_URL);
@@ -186,7 +188,7 @@ it("shows the plan being opened and holds the other Subscribe buttons", async ()
     .element(card("Pro").getByRole("button", { name: "Opening checkout…" }))
     .toBeDisabled();
   await expect
-    .element(card("Personal").getByRole("button", { name: "Subscribe to Personal" }))
+    .element(card("Plus").getByRole("button", { name: "Subscribe to Plus" }))
     .toBeDisabled();
 });
 
@@ -194,6 +196,6 @@ it("cannot subscribe without permission to change this environment", async () =>
   setup({ data: offered() }, { canSubscribe: false });
   await using _screen = await render(<LibraosPlansPanel environmentId={environmentId} />);
   await expect
-    .element(card("Personal").getByRole("button", { name: "Subscribe to Personal" }))
+    .element(card("Plus").getByRole("button", { name: "Subscribe to Plus" }))
     .toBeDisabled();
 });

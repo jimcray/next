@@ -67,11 +67,12 @@ export type LibraosPlan =
   | { readonly kind: "reading" }
   | { readonly kind: "failed"; readonly error: string }
   | { readonly kind: "none" }
+  | { readonly kind: "active" }
   | { readonly kind: "named"; readonly name: string };
 
 /**
  * The account's plan: named by the balance or by Console's plans, "none" only once the plans read
- * says so (an older Console with no plans sells none). A current plan with no name keeps its id.
+ * says so (an older Console with no plans sells none). A plan can be active without a display name.
  */
 export function libraosPlan(
   balance: Pick<LibraosGatewayCredits, "plan"> | null,
@@ -85,7 +86,7 @@ export function libraosPlan(
   }
   const current = data.plans.find((plan) => plan.id === data.current || plan.state === "current");
   if (current !== undefined) return { kind: "named", name: current.name };
-  return data.current === null ? { kind: "none" } : { kind: "named", name: data.current };
+  return data.current === null ? { kind: "none" } : { kind: "active" };
 }
 
 export type LibraosPlansList =
