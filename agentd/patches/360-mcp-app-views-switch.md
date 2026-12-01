@@ -11,7 +11,8 @@ Setting: `enableMcpAppViews` in server `settings.json`, default `true`. Off:
   from a signed URL a client got earlier, so no client can load the frame
   (`apps/server/src/agentd/mcpAppViews.ts`).
 - The web timeline shows one line instead of the frame; the tool's text result stays in the work
-  log (`apps/web/src/components/agentd/McpAppViews.tsx`).
+  log (`apps/web/src/components/agentd/McpAppViews.tsx`). Mobile does the same in the thread feed
+  and the full-screen view (`apps/mobile/src/features/agentd/McpAppViewGate.tsx`).
 - The switch is at the top of Customize, Connectors (needs maintain access, as the pane does).
 
 ## Upstream files changed
@@ -23,11 +24,13 @@ Setting: `enableMcpAppViews` in server `settings.json`, default `true`. Off:
 - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: `McpAppTimelineRow` wraps the frame
   in `McpAppViewGate`.
 - `apps/web/src/i18n/translations/*.json`: the new strings.
+- `apps/mobile/src/features/threads/ThreadFeed.tsx`, `McpAppFullscreenScreen.tsx`: `ThreadMcpApp`
+  wrapped in `McpAppViewGate`.
+- `apps/mobile/vite.config.ts`: the gate's test in the react test list.
+- `apps/mobile/src/i18n/translations/*.json`: the line, same key and text as web.
 
 ## Open
 
-- Mobile still mounts its view while views are off; the server refuses the HTML, so it shows its
-  load failure instead of the frame. It should read the setting and show the line the web does.
 - No row in Settings search, and no mobile settings toggle.
 - The rest of #360: a panel beside the chat instead of inline, labelling a view with its plugin
   and source, removing a plugin's views when it is turned off, opencode threads (no MCP app
