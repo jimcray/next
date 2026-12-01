@@ -58,7 +58,8 @@ create a LibraOS account and approve a code, and LibraOS makes a key for this
 environment. **Use an API key instead** takes a **LibraOS API key** you paste.
 The key stays on that environment; **Disconnect** removes it. Codex on the Gateway lists every
 model the key allows, and Claude Code all but a few named below, other families
-too: a Gemini model under Claude Code shows with `gemini` beside its name. An agent's own models show twice,
+too. In the model picker each other family is a closed section under the agent
+(`openai`, `gemini`), and so are the agent's own models by full id; click one to open it. An agent's own models show twice,
 by catalog name and by full Gateway id (`openai/gpt-5.5`), with the same options,
 except that a full Claude id has no 1M context choice; both run that model,
 unless the key also lists the bare id (`gpt-5.5`) as a route of its own: the
