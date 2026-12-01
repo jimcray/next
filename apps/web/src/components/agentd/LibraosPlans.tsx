@@ -16,9 +16,9 @@ import { ExternalLink } from "./LibraosCredits";
 import { formatCreditsUsd } from "./libraosCredits.logic";
 
 /**
- * Console's plans, one card each, with Subscribe for those that can be bought. Names, prices and
- * summaries are Console's. With none on offer it says so beside See plans; a read still out or
- * failed says that instead, with Retry.
+ * Console's plans, one card each, with Subscribe for those that can be bought. Names, prices,
+ * summaries and what each includes are Console's. With none on offer it says so beside See plans;
+ * a read still out or failed says that instead, with Retry.
  */
 export function LibraosPlansPanel({
   environmentId: target,
@@ -85,7 +85,7 @@ export function LibraosPlansPanel({
             key={plan.id}
             aria-labelledby={`${id}-plan-${index}`}
             className={cn(
-              "flex flex-col gap-1 rounded-lg border px-3 py-2",
+              "flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2 wrap-break-word",
               plan.state === "current" ? "border-primary/40" : "border-border",
             )}
           >
@@ -102,6 +102,19 @@ export function LibraosPlansPanel({
               <p className="text-xs text-muted-foreground">{price(plan)}</p>
             </div>
             {plan.summary ? <p className="text-xs text-muted-foreground">{plan.summary}</p> : null}
+            {plan.includes && plan.includes.length > 0 ? (
+              <ul
+                className={cn(
+                  "list-disc space-y-0.5 ps-4 text-xs marker:text-muted-foreground",
+                  plan.state === "unavailable" ? "text-muted-foreground" : "text-foreground",
+                )}
+              >
+                {plan.includes.map((line, lineIndex) => (
+                  // oxlint-disable-next-line react/no-array-index-key -- Console's lines may repeat and never reorder.
+                  <li key={lineIndex}>{line}</li>
+                ))}
+              </ul>
+            ) : null}
             <PlanAction
               plan={plan}
               disabled={!subscribing.canSubscribe || subscribing.subscribing !== null}

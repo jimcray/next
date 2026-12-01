@@ -79,17 +79,21 @@ const PLAN_STATES: ReadonlyArray<LibraosGatewayPlan["state"]> = [
 // A plan this app cannot read is left out rather than failing the list.
 function parsePlan(value: unknown): LibraosGatewayPlan | null {
   if (!isRecord(value)) return null;
-  const { id, name, price_usd: price, interval, summary, state } = value;
+  const { id, name, price_usd: price, interval, summary, includes, state } = value;
   if (typeof id !== "string" || id.trim() === "" || typeof name !== "string") return null;
   if (!isAmount(price) || price < 0) return null;
   if (interval !== "month" && interval !== "year") return null;
   const known = PLAN_STATES.find((candidate) => candidate === state);
+  const lines = Array.isArray(includes)
+    ? includes.flatMap((line) => (typeof line === "string" && line.trim() !== "" ? [line] : []))
+    : [];
   return {
     id,
     name,
     priceUsd: price,
     interval,
     summary: typeof summary === "string" ? summary : "",
+    ...(lines.length > 0 ? { includes: lines } : {}),
     state: known ?? "unavailable",
   };
 }
