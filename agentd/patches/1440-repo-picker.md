@@ -8,6 +8,10 @@ Engine truncated is searched through Engine with the query. An empty list shows 
 Console's `settings_url`. The list is read again when Next regains focus. An Engine without
 `cloud repos`, or a Cloud that can't list repositories, keeps the checkout's origin line.
 
+Release: Engine v0.1.29 has no `cloud repos`, so the picker shows only once Next bundles an Engine
+release with core#1435. The release workflow bundles the latest Engine, so build the first release
+that should carry the picker after that Engine is published, or pin it with the `AGENTD_RELEASE` repository variable.
+
 New files: `apps/server/src/agentd/agentdCloudRepos.ts`,
 `apps/web/src/components/agentd/CloudRepositoryPicker.tsx`.
 
