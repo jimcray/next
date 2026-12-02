@@ -45,6 +45,7 @@ import { CloudWorkersSetup } from "./CloudWorkersSetup";
 import { CloudGitHubRefusal } from "./CloudGitHubAccess";
 import { InstallGitHubAppButton, isLibraosJobApi } from "./GitHubAppInstall";
 import {
+  sameRepository,
   StartTaskCloud,
   StartTaskGitHubAccess,
   useStartTaskCloud,
@@ -240,7 +241,11 @@ function StartTaskDialog({
   const [blocking, setBlocking] = useState<AgentdBlockingTask | null>(null);
   // An earlier cloud offer whose outcome is unknown: Start checks agentd before offering again.
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
-  const [replaceSubmission, setReplaceSubmission] = useState<string | null>(null);
+  // The earlier submission agentd asked to replace, and the repository it was for.
+  const [replace, setReplace] = useState<{
+    readonly id: string;
+    readonly repository: string | null;
+  } | null>(null);
   const [privateFile, setPrivateFile] = useState<string | null>(null);
   const [fixingFile, setFixingFile] = useState(false);
   const [untrustedFolder, setUntrustedFolder] = useState<string | null>(null);
@@ -260,6 +265,11 @@ function StartTaskDialog({
     runOn: options.runOn,
   });
   const githubRefusal = useStartTaskGitHubRefusal(cloud);
+  // A Replace answers for the repository it was asked about: sent to another, it would start a
+  // second job beside the one that may still run.
+  const replaceSubmission =
+    replace !== null && sameRepository(replace.repository, cloud.repository) ? replace.id : null;
+  const shownError = replace !== null && replaceSubmission === null ? null : startError;
   const plan = useTaskPlan({
     threadRef,
     cwd,
@@ -318,7 +328,9 @@ function StartTaskDialog({
     offeredId !== null && blocking === null && !cloud.enabled && worker !== null && canRetry;
   const missing = disabled && !starting && !drafting && offeredId === null ? plan.missing : null;
   const githubId =
-    cloud.githubProblem !== null || githubRefusal.reason !== null ? `${id}-github` : undefined;
+    cloud.githubProblem !== null || cloud.listReason !== null || githubRefusal.reason !== null
+      ? `${id}-github`
+      : undefined;
   // agentd's own refusal is raw CLI text: one plain line, the rest folded below it.
   const refusal = offeredId !== null && startError !== null ? refusalLine(startError) : null;
   const draftDisabled =
@@ -375,7 +387,11 @@ function StartTaskDialog({
         return;
       case "failed":
         setOutcomeUnknown(outcome.outcomeUnknown);
-        setReplaceSubmission(outcome.replaceSubmission);
+        setReplace(
+          outcome.replaceSubmission === null
+            ? null
+            : { id: outcome.replaceSubmission, repository: cloud.repository },
+        );
         setPrivateFile(outcome.privateFile ?? null);
         setStartError(
           outcome.replaceSubmission !== null
@@ -385,7 +401,7 @@ function StartTaskDialog({
         return;
       case "offered":
         setOutcomeUnknown(false);
-        setReplaceSubmission(null);
+        setReplace(null);
         setOfferedId(outcome.task.id);
         setOfferedEarlier(outcome.task.earlier === true);
         setBlocking(outcome.task.blocking ?? null);
@@ -408,6 +424,7 @@ function StartTaskDialog({
   function submit(replacing: string | null = null, trustClaudeFolder = false) {
     if (disabled) return;
     setStartError(null);
+    setReplace(null);
     githubRefusal.clear();
     setPrivateFile(null);
     setUntrustedFolder(null);
@@ -452,7 +469,12 @@ function StartTaskDialog({
   }
   function updateField<Field extends keyof TaskFields>(field: Field, value: TaskFields[Field]) {
     if (field === "check") setCheckEdited(true);
-    setEditedFields({ ...filled, [field]: value });
+    // A suggested check stays a suggestion, so it can follow the repository the task runs on.
+    setEditedFields({
+      ...filled,
+      check: checkEdited ? filled.check : fields.check,
+      [field]: value,
+    });
   }
   const goalProps = fieldProps("goal", goalReason);
   const acceptProps = fieldProps("accept", acceptReason);
@@ -626,7 +648,7 @@ function StartTaskDialog({
               <T>This connection cannot start LibraOS Engine tasks.</T>
             </p>
           )}
-          {(startError !== null || githubRefusal.reason !== null) && (
+          {(shownError !== null || githubRefusal.reason !== null) && (
             <OfferedCloudTask
               environmentId={environmentId}
               taskId={offeredId !== null && cloud.enabled && !offeredEarlier ? offeredId : null}
@@ -651,8 +673,8 @@ function StartTaskDialog({
                     id={githubId}
                     environmentId={environmentId}
                     reason={githubRefusal.reason}
-                    repository={cloud.repository}
-                    onConnected={cloud.github.refresh}
+                    repository={githubRefusal.repository}
+                    onConnected={cloud.refreshGitHub}
                   />
                 ) : offeredId !== null && blocking !== null && worker !== null ? (
                   <BlockedTaskStart
@@ -678,7 +700,7 @@ function StartTaskDialog({
                     </details>
                   </>
                 ) : (
-                  <p className="wrap-anywhere whitespace-pre-wrap">{startError}</p>
+                  <p className="wrap-anywhere whitespace-pre-wrap">{shownError}</p>
                 )}
                 {cloud.enabled && replaceSubmission !== null ? (
                   <div className="flex gap-2">
@@ -698,7 +720,7 @@ function StartTaskDialog({
                       disabled={disabled}
                       onClick={() => {
                         setStartError(null);
-                        setReplaceSubmission(null);
+                        setReplace(null);
                       }}
                     >
                       <T>Don’t replace</T>

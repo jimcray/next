@@ -1693,6 +1693,7 @@ describe("AgentdBridge", () => {
       for (const stderr of [
         "unknown cloud command",
         "cloud repos: github_unsupported: this Cloud does not provide the GitHub connection API (HTTP 404)",
+        "cloud repos: repos_unsupported: this Job API does not list repositories (HTTP 404)",
       ]) {
         answer = { ...output("", 2), stderr };
         expect(yield* bridge.cloudRepos({ query: "" })).toEqual({ state: "unsupported" });
@@ -2082,6 +2083,12 @@ describe("AgentdBridge", () => {
         supported: true,
         project: null,
       });
+      // Without a GitHub origin the account is still read: the task names its repository.
+      balance = output("LibraOS balance: $12.75\n");
+      expect(yield* bridge.cloudSetup({ cwd, includeBalance: true })).toMatchObject({
+        project: null,
+        balanceText: "LibraOS balance: $12.75",
+      });
       yield* Effect.flip(bridge.startTask({ ...input, cloud: byok }));
       expect(offers()).toHaveLength(3);
 
@@ -2172,6 +2179,15 @@ describe("AgentdBridge", () => {
       // The first offer's task shows up only after the last lookup, and wins the shared key: the
       // replacement is not this draft's start, whether agentd answers with that task or refuses.
       const replace = { ...other, cloud: { ...other.cloud, replaceSubmission: keys()[0]! } };
+      // The same answer for another repository, which has no unconfirmed submission, offers nothing:
+      // it would start a second job beside the one that may still run.
+      const elsewhere = yield* Effect.flip(
+        bridge.startTask({ ...replace, cloud: { ...replace.cloud, project: "octo/site" } }),
+      );
+      expect(elsewhere.message).toBe(
+        "The submission you chose to replace was for another repository, so nothing was submitted. Press Start again.",
+      );
+      expect(offers()).toHaveLength(2);
       failPinAdd = true;
       for (const answer of [
         output('{"handoff":"hof-aabbcc","cloud":{"state":"queued"}}'),
