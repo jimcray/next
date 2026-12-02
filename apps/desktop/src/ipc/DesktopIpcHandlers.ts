@@ -96,6 +96,7 @@ import {
   addCliCommandToPath,
 } from "./methods/cliCommand.ts";
 import { installAgentd } from "./methods/agentdInstall.ts";
+import { desktopProductProfile } from "../agentd/productProfile.ts";
 
 export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* () {
   const ipc = yield* DesktopIpc.DesktopIpc;
@@ -197,6 +198,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
       Effect.Services<ReturnType<(typeof PreviewIpc.methods)[number]["handler"]>>
     >(previewMethod);
   }
-  yield* ipc.handle(PreviewIpc.listBrowserImportSources);
-  yield* ipc.handle(PreviewIpc.importBrowserCookies);
+  if (desktopProductProfile.browserCookieImport) {
+    yield* ipc.handle(PreviewIpc.listBrowserImportSources);
+    yield* ipc.handle(PreviewIpc.importBrowserCookies);
+  }
 });

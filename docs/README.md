@@ -13,7 +13,7 @@ New to LibraOS Next? Start with the **[User Guide & Index](./user/README.md)** f
 
 ### Workspace tools & automation
 
-- [Built-in browser](./user/browser.md) ([import sessions](./user/browser-import.md) · [default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
+- [Built-in browser](./user/browser.md) ([default browser](./user/default-browser.md)) · [Devices](./user/devices.md)
 - [Terminal](./user/terminal.md) · [Visual replies & MCP apps](./user/html-renders.md) · [SnapShots](./user/snap-shot.md) · [Voice input](./user/voice-input.md)
 - [Workflows](./user/workflows.md) · [Text generation models](./user/text-generation.md) · [Prompt links](./user/prompt-links.md) · [MCP servers and skills](./user/tools.md)
 - [Hand a task to a worker](./user/workers.md) · [Customize: connectors and skills](./user/customize.md) · [Plugin catalogues](./user/plugin-catalogues.md)
