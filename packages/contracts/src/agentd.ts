@@ -662,6 +662,10 @@ export const AgentdCloudKeyFile = AbsolutePath.check(Schema.isPattern(/^[^\0\r\n
 export const AgentdCloudBudget = Schema.String.check(
   Schema.isPattern(/^(?:(?!0+m)[0-9]{1,4}m,)?\$(?!0+(?:\.0{1,2})?$)[0-9]{1,4}(?:\.[0-9]{1,2})?$/),
 );
+/** OWNER/REPO as GitHub names it. */
+export const AgentdGitHubRepository = Schema.String.check(
+  Schema.isPattern(/^[a-z\d][a-z\d-]{0,38}\/(?!-|\.{1,2}$)[\w.-]{1,100}$/i),
+);
 export const AgentdCloudTaskInput = Schema.Struct({
   goal: AgentdStartTaskInput.fields.goal,
   accept: AgentdStartTaskInput.fields.accept,
@@ -676,6 +680,8 @@ export const AgentdCloudTaskInput = Schema.Struct({
     plan: Schema.optionalKey(AgentdCloudPlan),
     claudeTokenFile: Schema.optionalKey(AgentdCloudKeyFile),
     codexAuthFile: Schema.optionalKey(AgentdCloudKeyFile),
+    /** The repository chosen in the picker; absent runs on the checkout's origin. */
+    project: Schema.optionalKey(AgentdGitHubRepository),
     /** The user saw that agentd has no task for this earlier submission and offers this draft in its place. */
     replaceSubmission: Schema.optionalKey(
       Schema.String.check(
@@ -714,6 +720,37 @@ export const AgentdCloudGitHubCheck = Schema.Union([
   }),
 ]);
 export type AgentdCloudGitHubCheck = typeof AgentdCloudGitHubCheck.Type;
+
+export const AgentdCloudReposInput = Schema.Struct({
+  /** Empty lists every repository; else Engine filters them, for lists too long to send whole. */
+  query: Schema.String.check(Schema.isPattern(/^[\w./-]{0,140}$/)),
+});
+export type AgentdCloudReposInput = typeof AgentdCloudReposInput.Type;
+
+export const AgentdCloudRepository = Schema.Struct({
+  fullName: AgentdGitHubRepository,
+  private: Schema.Boolean,
+});
+export type AgentdCloudRepository = typeof AgentdCloudRepository.Type;
+
+const HttpsUrl = Schema.String.check(Schema.isPattern(/^https:\/\/[^\s]{1,2000}$/));
+
+export const AgentdCloudRepos = Schema.Union([
+  /** Engine has no `cloud repos`, or its Cloud can't list them: the checkout's origin stays. */
+  Schema.Struct({ state: Schema.Literal("unsupported") }),
+  Schema.Struct({
+    state: Schema.Literal("listed"),
+    /** Why the list is empty; null when GitHub is connected and the App is installed somewhere. */
+    reason: Schema.NullOr(Schema.Literals(["not_connected", "token_revoked", "app_not_installed"])),
+    login: Schema.NullOr(Schema.String),
+    repos: Schema.Array(AgentdCloudRepository),
+    /** More repositories than Engine lists: search asks Engine instead of filtering these. */
+    truncated: Schema.Boolean,
+    installUrl: Schema.NullOr(HttpsUrl),
+    settingsUrl: Schema.NullOr(HttpsUrl),
+  }),
+]);
+export type AgentdCloudRepos = typeof AgentdCloudRepos.Type;
 
 export const AgentdCloudGitHubConnectResult = Schema.Union([
   Schema.Struct({ state: Schema.Literal("connected"), login: Schema.String }),

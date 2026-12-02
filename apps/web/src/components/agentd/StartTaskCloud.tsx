@@ -35,6 +35,11 @@ import { Label } from "../ui/label";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { CloudWorkersSetup } from "./CloudWorkersSetup";
 import { CloudGitHubAccess, useCloudGitHubAccess } from "./CloudGitHubAccess";
+import {
+  CloudRepositoryPicker,
+  CloudReposUnavailable,
+  useCloudRepos,
+} from "./CloudRepositoryPicker";
 import { GitHubAppNeeded, isLibraosJobApi } from "./GitHubAppInstall";
 import { rememberCloudKeyFiles } from "./rememberKeyFiles";
 import {
@@ -166,8 +171,24 @@ export function useStartTaskCloud(
   // Asked for the cloud while agentd hasn't said whether it can: never fall back to a local run.
   const waiting = requested && (unreachable || availability.data == null);
   const checkingBalance = enabled && billing.data === null && billing.error === null;
+  const repos = useCloudRepos(
+    enabled && !checkingBalance && setup.problem !== "setup" ? environmentId : null,
+  );
+  const [chosenRepository, setRepository] = useState<string | null>(null);
+  const origin = setup?.project ?? null;
+  const picked =
+    repos.data?.state === "listed" &&
+    chosenRepository !== null &&
+    chosenRepository.toLowerCase() !== origin?.toLowerCase()
+      ? chosenRepository
+      : null;
+  // The checkout's GitHub access says nothing about another repository chosen from the list.
   const checkGitHub =
-    enabled && setup.githubAvailable === true && !checkingBalance && setup.problem !== "setup";
+    enabled &&
+    setup.githubAvailable === true &&
+    !checkingBalance &&
+    setup.problem !== "setup" &&
+    picked === null;
   const github = useCloudGitHubAccess(cwd, checkGitHub ? environmentId : null);
   const githubProblem = cloudGitHubProblem(checkGitHub, github);
   const legacyGitHub = setup?.githubAvailable !== true || github.data?.state === "unsupported";
@@ -177,13 +198,16 @@ export function useStartTaskCloud(
     githubProblem === null &&
     budgetValid &&
     keysValid &&
-    (setup.problem === null || setup.problem === "balance")
+    (setup.problem === null ||
+      setup.problem === "balance" ||
+      (setup.problem === "repository" && picked !== null))
       ? {
           budget,
           modelAccess,
           ...(modelAccess === "byok" && anthropicKey ? { anthropicKeyFile: anthropicKey } : {}),
           ...(modelAccess === "byok" && openaiKey ? { openaiKeyFile: openaiKey } : {}),
           ...(modelAccess === "subscription" ? { plan } : {}),
+          ...(picked === null ? {} : { project: picked }),
           ...(modelAccess === "subscription" && planFile
             ? plan === "codex"
               ? { codexAuthFile: planFile }
@@ -195,13 +219,18 @@ export function useStartTaskCloud(
     availability.refresh();
     billing.refresh();
   };
+  const refreshGitHub = () => {
+    repos.refresh();
+    github.refresh();
+  };
   const refreshKeyFiles = () => {
     anthropicCheck.refresh();
     openaiCheck.refresh();
   };
   const remember = (submitted: CloudInput) => rememberCloudKeyFiles(environmentId, submitted);
   return {
-    setup,
+    // The App missing on the checkout's origin is no problem for another repository chosen.
+    setup: picked !== null && setup?.problem === "repository" ? { ...setup, problem: null } : setup,
     requested,
     enabled,
     waiting,
@@ -210,6 +239,10 @@ export function useStartTaskCloud(
     github,
     githubProblem,
     legacyGitHub,
+    repos,
+    repository: picked ?? origin,
+    setRepository,
+    refreshGitHub,
     setRequested,
     modelAccess,
     setModelAccess,
@@ -370,6 +403,9 @@ export function StartTaskCloud({
   const libraosApp = isLibraosJobApi(setup.setupUrl);
   const githubNamesRepository =
     showGitHubAccess && cloud.githubProblem === null && cloud.github.data?.state === "ready";
+  const repoList = cloud.repos.data?.state === "listed" ? cloud.repos.data : null;
+  // The list's own reason, with its Connect or Install step, stands in for the same one on the origin.
+  const reposExplain = repoList?.reason != null && cloud.githubProblem !== null;
 
   return (
     <div className="space-y-3">
@@ -395,14 +431,34 @@ export function StartTaskCloud({
       ) : null}
       {cloud.enabled && setup.project !== null ? (
         <div className="space-y-3 rounded-lg border border-border p-3">
-          {githubNamesRepository ? null : (
-            <p className="text-xs text-muted-foreground">
-              <T>
-                Cloud repository: <Var>{setup.project}</Var>
-              </T>
-            </p>
+          {repoList !== null ? (
+            <CloudRepositoryPicker
+              environmentId={cloud.environmentId}
+              list={repoList}
+              value={cloud.repository ?? setup.project}
+              origin={setup.project}
+              disabled={disabled}
+              onValueChange={cloud.setRepository}
+              onConnected={cloud.refreshGitHub}
+              id={reposExplain ? githubId : undefined}
+            />
+          ) : (
+            <>
+              {githubNamesRepository ? null : (
+                <p className="text-xs text-muted-foreground">
+                  <T>
+                    Cloud repository: <Var>{setup.project}</Var>
+                  </T>
+                </p>
+              )}
+              {cloud.repos.error !== null ? (
+                <CloudReposUnavailable onRetry={cloud.repos.refresh} />
+              ) : null}
+            </>
           )}
-          {showGitHubAccess ? <StartTaskGitHubAccess cloud={cloud} id={githubId} /> : null}
+          {showGitHubAccess && !reposExplain ? (
+            <StartTaskGitHubAccess cloud={cloud} id={githubId} />
+          ) : null}
           <p className="text-xs text-muted-foreground">
             <T>
               A cloud task delivers a branch in this repository, which you open with Review changes.
@@ -410,7 +466,7 @@ export function StartTaskCloud({
             </T>
           </p>
           {libraosApp && cloud.legacyGitHub && setup.problem !== "repository" ? (
-            <GitHubAppNeeded repository={setup.project} />
+            <GitHubAppNeeded repository={cloud.repository ?? setup.project} />
           ) : null}
           {goalAsksBeyondCloudReach(goal) ? (
             <Alert variant="warning">

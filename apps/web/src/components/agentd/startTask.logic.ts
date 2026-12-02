@@ -7,6 +7,7 @@ import {
   type AgentdCloudKeyFileCheck,
   type AgentdCloudModelAccess,
   type AgentdCloudPlan,
+  type AgentdCloudRepos,
   type AgentdCloudSubscription,
   type AgentdTaskEstimate,
   type ClientSettings,
@@ -470,6 +471,19 @@ export function cloudOfferEnded(
   const state = rows?.find((row) => row.id === id)?.cloudState;
   return state !== null && state !== undefined && CLOUD_ENDED.has(state);
 }
+export type CloudRepositoryList = Extract<AgentdCloudRepos, { readonly state: "listed" }>;
+
+/** The listed repositories whose OWNER/REPO contains the query, ignoring case. */
+export function cloudRepositoryMatches(
+  list: Pick<CloudRepositoryList, "repos">,
+  query: string,
+): CloudRepositoryList["repos"] {
+  const needle = query.trim().toLowerCase();
+  return needle === ""
+    ? list.repos
+    : list.repos.filter((repo) => repo.fullName.toLowerCase().includes(needle));
+}
+
 export type CloudGitHubProblem = AgentdCloudGitHubRefusal | "checking" | "unavailable";
 
 export function cloudGitHubProblem(

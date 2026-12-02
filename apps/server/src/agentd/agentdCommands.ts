@@ -252,6 +252,8 @@ export const agentdArgs = {
   cloudCommands: () => ["help", "cloud"],
   cloudGitHubStatus: () => ["cloud", "github", "status", "--json"],
   cloudGitHubAccess: (repository: string) => ["cloud", "github", "access", repository, "--json"],
+  // Flags before the query: Go's flag parsing stops at the first argument that isn't one.
+  cloudRepos: (query: string) => ["cloud", "repos", "--json", ...(query === "" ? [] : [query])],
   cloudGitHubConnect: () => ["cloud", "github", "connect", "--json", "--no-browser"],
   // The Job API setup would send the key to; reads no key and writes nothing.
   cloudSetupTarget: () => ["cloud", "setup", "--dry-run", "--json"],

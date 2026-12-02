@@ -442,6 +442,8 @@ import {
   AgentdCloudGitHubConnect,
   AgentdCloudGitHubConnectInput,
   AgentdCloudGitHubConnectResult,
+  AgentdCloudRepos,
+  AgentdCloudReposInput,
   AgentdCloudConfigureInput,
   AgentdCloudConfigured,
   AgentdCloudKeyFileCheck,
@@ -888,6 +890,7 @@ export const WS_METHODS = {
   agentdCloudGitHubCheck: "agentd.cloudGitHubCheck",
   agentdCloudGitHubConnect: "agentd.cloudGitHubConnect",
   agentdCloudGitHubWait: "agentd.cloudGitHubWait",
+  agentdCloudRepos: "agentd.cloudRepos",
   agentdCloudReview: "agentd.cloudReview",
   agentdCloudConfigure: "agentd.cloudConfigure",
   agentdCloudKeyFile: "agentd.cloudKeyFile",
@@ -2794,6 +2797,12 @@ const WsAgentdCloudGitHubWaitRpc = Rpc.make(WS_METHODS.agentdCloudGitHubWait, {
   error: AgentdRpcError,
 });
 
+const WsAgentdCloudReposRpc = Rpc.make(WS_METHODS.agentdCloudRepos, {
+  payload: AgentdCloudReposInput,
+  success: AgentdCloudRepos,
+  error: AgentdRpcError,
+});
+
 const WsAgentdCloudConfigureRpc = Rpc.make(WS_METHODS.agentdCloudConfigure, {
   payload: AgentdCloudConfigureInput,
   success: AgentdCloudConfigured,
@@ -3480,6 +3489,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentdCloudGitHubCheckRpc,
   WsAgentdCloudGitHubConnectRpc,
   WsAgentdCloudGitHubWaitRpc,
+  WsAgentdCloudReposRpc,
   WsAgentdCloudReviewRpc,
   WsAgentdCloudConfigureRpc,
   WsAgentdCloudKeyFileRpc,
