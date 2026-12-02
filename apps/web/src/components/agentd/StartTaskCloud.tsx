@@ -201,9 +201,8 @@ export function useStartTaskCloud(
   // What the person chose, or committed in the field; null runs on the checkout's origin.
   const [chosenRepository, chooseRepository] = useState<string | null>(null);
   // The field's text until Enter, leaving it or Use commits it: a prefix such as octo/s is valid too.
-  const [repositoryEntry, setRepositoryEntry] = useState<string | null>(null);
-  // Only the free-text field holds an entry: the list or an outdated server takes its place.
-  const entry = repoList === null && !reposLoading && !serverOutdated ? repositoryEntry : null;
+  // It holds Start and keeps the field in view until used, even if the list comes back meanwhile.
+  const [entry, setRepositoryEntry] = useState<string | null>(null);
   const origin = setup?.project ?? null;
   const chosen = chosenRepository?.trim() ?? null;
   // An explicit choice stays the destination whatever the list says later: Engine's access check
@@ -499,6 +498,7 @@ export function StartTaskCloud({
   const repoList = cloud.repoList;
   // The list's own reason, with its Connect or Install step, stands in for the same one on the origin.
   const reposExplain = repoList?.reason != null;
+  const typing = cloud.repositoryProblem === "entering";
 
   return (
     <div className="space-y-3">
@@ -527,7 +527,7 @@ export function StartTaskCloud({
               </T>
             </p>
           ) : null}
-          {repoList !== null ? (
+          {repoList !== null && !typing ? (
             <CloudRepositoryPicker
               environmentId={cloud.environmentId}
               list={repoList}
@@ -538,7 +538,7 @@ export function StartTaskCloud({
               onConnected={cloud.refreshGitHub}
               id={reposExplain ? githubId : undefined}
             />
-          ) : cloud.reposLoading ? (
+          ) : cloud.reposLoading && !typing ? (
             cloud.origin === null || githubNamesRepository ? null : (
               <p className="text-xs text-muted-foreground">
                 <T>
@@ -546,7 +546,7 @@ export function StartTaskCloud({
                 </T>
               </p>
             )
-          ) : cloud.serverOutdated ? (
+          ) : cloud.serverOutdated && !typing ? (
             <div role="status" className="space-y-1 text-xs text-muted-foreground">
               {cloud.repository === null || githubNamesRepository ? null : (
                 <p>
