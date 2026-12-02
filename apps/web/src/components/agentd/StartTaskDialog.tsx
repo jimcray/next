@@ -319,6 +319,8 @@ function StartTaskDialog({
     acceptReason !== null ||
     issueReason !== null ||
     keysMissing ||
+    // Only the inputs choose a repository, or show the GitHub step its list needs first.
+    (cloud.enabled && cloud.repository === null) ||
     (cloud.waiting && cloud.unreachable) ||
     (cloud.enabled && !cloud.budgetValid);
   const disabled =

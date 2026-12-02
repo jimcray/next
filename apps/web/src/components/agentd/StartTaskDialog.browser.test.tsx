@@ -859,6 +859,26 @@ it("asks which GitHub repository a cloud task runs on when the checkout's origin
   });
 });
 
+it("opens a drafted cloud task's inputs when the checkout's origin isn't on GitHub", async () => {
+  setup("feature/export", false);
+  state.cloud = cloudReady({ project: null, githubAvailable: true });
+  state.repos = { "": reposListed({ reason: "token_revoked", repos: [], login: null }) };
+  openStartTaskDialog(threadRef, drafted, { runOn: "cloud" });
+  await using _screen = await renderDialog();
+  await expect
+    .element(page.getByText(/This checkout’s origin isn’t a GitHub repository/))
+    .toBeVisible();
+  // The list's own step, without opening Edit first.
+  await expect
+    .element(page.getByRole("button", { name: "Reconnect GitHub", exact: true }))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+
+  state.repos = { "": reposListed() };
+  window.dispatchEvent(new Event("focus"));
+  await expect.element(page.getByLabelText("Repository")).toHaveTextContent("Choose a repository");
+});
+
 it("does not contact the worker bridge when the checkout is detached before Start", async () => {
   setup("feature/export");
   state.refresh.mockResolvedValue(AsyncResult.success({ isRepo: true, refName: null }));
@@ -1515,6 +1535,26 @@ it("takes an OWNER/REPO the scanned list left out, for Engine's access check to 
   });
 });
 
+it("shows the exact OWNER/REPO typed even with more than 100 longer names matching", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  const near = Array.from({ length: 100 }, (_, index) => ({
+    fullName: `a${String(index).padStart(3, "0")}-octo/site`,
+    private: false,
+  }));
+  state.repos = {
+    "": reposListed({ repos: [...near, { fullName: "octo/site", private: false }] }),
+  };
+  await using _screen = await renderDialog();
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  const picker = page.getByLabelText("Repository");
+  await picker.click();
+  await userEvent.fill(page.getByLabelText("Search repositories"), "octo/site");
+  await page.getByRole("option", { name: "octo/site", exact: true }).click();
+  await expect.element(picker).toHaveTextContent("octo/site");
+});
+
 it("keeps the chosen repository when the list changes, and Start waits on the list's reason", async () => {
   setup("feature/export");
   state.cloud = cloudReady({ githubAvailable: true });
@@ -1700,7 +1740,7 @@ it("explains a connected account whose repositories have no App, with the Settin
     .toHaveAttribute("href", SETTINGS);
 });
 
-it("keeps a free-text repository on the checkout's origin when Engine has no cloud repos", async () => {
+it("keeps a free-text repository field when Engine has no cloud repos, pinning what is typed", async () => {
   setup("feature/export");
   state.cloud = cloudReady({ githubAvailable: true });
   state.github = { state: "ready", repository: "acme/app", login: "octo" };
@@ -1719,12 +1759,13 @@ it("keeps a free-text repository on the checkout's origin when Engine has no clo
   await userEvent.fill(field, "not a repository");
   await expect.element(page.getByText("Enter the repository as OWNER/REPO.").first()).toBeVisible();
   await expect.element(start).toBeDisabled();
-  await userEvent.fill(field, "acme/app");
+  // Typed as the checkout's origin, it is still sent: a later origin change can't redirect it.
+  await userEvent.fill(field, "Acme/App");
   await start.click();
   expect(state.start).toHaveBeenLastCalledWith({
     environmentId: thread.environmentId,
     input: expect.objectContaining({
-      cloud: expect.not.objectContaining({ project: expect.anything() }),
+      cloud: expect.objectContaining({ project: "Acme/App" }),
     }),
   });
 });

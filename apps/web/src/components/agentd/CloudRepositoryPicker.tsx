@@ -204,9 +204,9 @@ export function CloudRepositoryPicker({
   const matches = cloudRepositoryMatches(remoteList ?? list, query);
   const listedNames = matches.slice(0, SHOWN).map((repo) => repo.fullName);
   // Console scans a capped number of repositories, so one it left out can still be typed in full.
+  // An exact match comes first in matches, so it is always among the names shown.
   const typed =
-    isRepository(query) &&
-    !matches.some((repo) => repo.fullName.toLowerCase() === query.toLowerCase())
+    isRepository(query) && matches[0]?.fullName.toLowerCase() !== query.toLowerCase()
       ? query
       : null;
   const items = typed === null ? listedNames : [...listedNames, typed];

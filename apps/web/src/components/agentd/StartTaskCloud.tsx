@@ -232,7 +232,8 @@ export function useStartTaskCloud(
           ...(modelAccess === "byok" && anthropicKey ? { anthropicKeyFile: anthropicKey } : {}),
           ...(modelAccess === "byok" && openaiKey ? { openaiKeyFile: openaiKey } : {}),
           ...(modelAccess === "subscription" ? { plan } : {}),
-          ...(picked === null ? {} : { project: picked }),
+          // Typed or chosen, even as the origin, it is pinned: the server re-reads the origin.
+          ...(chosen === null ? {} : { project: repository }),
           ...(modelAccess === "subscription" && planFile
             ? plan === "codex"
               ? { codexAuthFile: planFile }

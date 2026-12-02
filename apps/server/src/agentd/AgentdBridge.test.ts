@@ -2186,7 +2186,7 @@ describe("AgentdBridge", () => {
         bridge.startTask({ ...replace, cloud: { ...replace.cloud, project: "octo/site" } }),
       );
       expect(elsewhere.message).toBe(
-        "The submission you chose to replace was for another repository, so nothing was submitted. Press Start again.",
+        "LibraOS Engine no longer holds the submission you chose to replace for this repository, so nothing was submitted. Press Start again.",
       );
       expect(offers()).toHaveLength(2);
       failPinAdd = true;
@@ -2267,6 +2267,81 @@ describe("AgentdBridge", () => {
       brokenPins = true;
       expect(yield* Effect.flip(bridge.startTask(other))).toMatchObject({ outcomeUnknown: true });
       expect(offers()).toHaveLength(6);
+    }),
+  );
+
+  it.effect("never offers a delayed Replace once its reservation has a task or a successor", () =>
+    Effect.gen(function* () {
+      const runs: Array<ReadonlyArray<string>> = [];
+      const ledger = cloudLedger();
+      let offer: (args: ReadonlyArray<string>) => ProcessRunner.ProcessRunOutput = () =>
+        output("killed", 137);
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        runs.push(input.args);
+        const recorded = ledger.answer(input.args);
+        if (recorded !== null) return Effect.succeed(recorded);
+        switch (input.args.slice(0, 2).join(" ")) {
+          case "version":
+            return Effect.succeed(output("agentd v0.1.14"));
+          case "remote get-url":
+            return Effect.succeed(output("https://github.com/acme/app.git"));
+          case "session join":
+            return Effect.succeed(output("{}"));
+          case "handoff offer":
+            return Effect.succeed(
+              input.args.includes("--help")
+                ? output("usage: agentd handoff offer [--cloud]")
+                : offer(input.args),
+            );
+          default:
+            return Effect.die(`unexpected agentd ${input.args.join(" ")}`);
+        }
+      });
+      const platform = yield* HostProcess.Platform;
+      const input = {
+        cwd: platform === "win32" ? "C:\\work\\app" : "/work/app",
+        goal: "Fix the check",
+        accept: [],
+        check: "pnpm test",
+        cloud: { modelAccess: "libraos", budget: "$5" },
+      } as const;
+      const other = { ...input, goal: "Update the changelog" };
+      const offers = () =>
+        runs.filter((args) => args.includes("--cloud") && !args.includes("--help"));
+      const keys = () => offers().map((args) => args[args.indexOf("--idem") + 1]!);
+
+      // The first window's offer is lost, and a different draft is asked to replace it.
+      expect(yield* Effect.flip(bridge.startTask(input))).toMatchObject({ outcomeUnknown: true });
+      const asked = yield* Effect.flip(bridge.startTask(other));
+      expect(asked).toMatchObject({ replaceSubmission: keys()[0] });
+      const replace = { ...other, cloud: { ...other.cloud, replaceSubmission: keys()[0]! } };
+
+      // Another window retries the first draft until its task is recorded.
+      offer = (args) => {
+        ledger.record(args, "hof-aabbcc", "queued");
+        return output('{"handoff":"hof-aabbcc","cloud":{"state":"queued"}}');
+      };
+      expect(yield* bridge.startTask(input)).toMatchObject({ id: "hof-aabbcc", started: true });
+      expect(offers()).toHaveLength(2);
+
+      // The delayed Replace gets that task back and offers nothing under a new key.
+      expect(yield* bridge.startTask(replace)).toMatchObject({
+        id: "hof-aabbcc",
+        started: false,
+        earlier: true,
+      });
+      expect(offers()).toHaveLength(2);
+
+      // A later submission took the project's reservation: the old Replace answers nothing now.
+      offer = () => output("killed", 137);
+      expect(yield* Effect.flip(bridge.startTask(other))).toMatchObject({ outcomeUnknown: true });
+      expect(new Set(keys()).size).toBe(2);
+      const stale = yield* Effect.flip(bridge.startTask(replace));
+      expect(stale.message).toBe(
+        "LibraOS Engine no longer holds the submission you chose to replace for this repository, so nothing was submitted. Press Start again.",
+      );
+      expect(stale).not.toHaveProperty("replaceSubmission");
+      expect(offers()).toHaveLength(3);
     }),
   );
 
