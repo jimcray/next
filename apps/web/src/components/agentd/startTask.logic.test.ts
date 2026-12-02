@@ -6,6 +6,7 @@ import { makeStreamingTimelineFixture } from "~/test-fixtures";
 import {
   autoBudget,
   cloudGitHubProblem,
+  cloudRepositoryMatches,
   budgetMinutes,
   cloudOfferEnded,
   cloudOfferStarted,
@@ -25,6 +26,22 @@ import {
   taskMissingInputs,
   taskStartProblem,
 } from "./startTask.logic";
+
+it("matches listed repositories on any part of OWNER/REPO, ignoring case", () => {
+  const list = {
+    repos: [
+      { fullName: "Acme/App", private: true },
+      { fullName: "acme/docs", private: false },
+      { fullName: "octo/acme-site", private: false },
+    ],
+  };
+  expect(cloudRepositoryMatches(list, "")).toEqual(list.repos);
+  expect(cloudRepositoryMatches(list, "  ACME/")).toEqual(list.repos.slice(0, 2));
+  expect(cloudRepositoryMatches(list, "site").map((repo) => repo.fullName)).toEqual([
+    "octo/acme-site",
+  ]);
+  expect(cloudRepositoryMatches(list, "nothing")).toEqual([]);
+});
 
 it("blocks cloud dispatch until the hosted Engine checks both GitHub steps", () => {
   const unanswered = { data: null, error: null, isPending: true };

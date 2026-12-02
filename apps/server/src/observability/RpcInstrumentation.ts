@@ -297,6 +297,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.agentdCloudGitHubCheck]: "agentd",
   [WS_METHODS.agentdCloudGitHubConnect]: "agentd",
   [WS_METHODS.agentdCloudGitHubWait]: "agentd",
+  [WS_METHODS.agentdCloudRepos]: "agentd",
   [WS_METHODS.agentdCloudReview]: "agentd",
   [WS_METHODS.agentdCloudConfigure]: "agentd",
   [WS_METHODS.agentdCloudKeyFile]: "agentd",

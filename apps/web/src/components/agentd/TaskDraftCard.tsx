@@ -39,6 +39,8 @@ export function TaskDraftCard({
   const cloud = useStartTaskCloud(cwd, threadRef.environmentId, {
     estimate: defaults?.estimate ?? null,
     gatewayConnected,
+    // The card runs on the checkout's origin; Edit opens the dialog with the repository list.
+    listRepositories: false,
   });
   const plan = useTaskPlan({ threadRef, cwd, fields, checkEdited: true, defaults, cloud });
   const githubRefusal = useStartTaskGitHubRefusal(cloud);
@@ -136,8 +138,8 @@ export function TaskDraftCard({
           <CloudGitHubRefusal
             environmentId={threadRef.environmentId}
             reason={githubRefusal.reason}
-            repository={cloud.setup?.project ?? null}
-            onConnected={cloud.github.refresh}
+            repository={githubRefusal.repository}
+            onConnected={cloud.refreshGitHub}
           />
         </OfferedCloudTask>
       ) : result !== null ? (

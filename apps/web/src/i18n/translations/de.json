@@ -3911,6 +3911,24 @@
     },
     " übertragen"
   ],
+  "ad883a0982d0af50": "GitHub-Repositorys werden durchsucht…",
+  "d54a7a42e17b3444": "Deine GitHub-Repositorys konnten nicht durchsucht werden.",
+  "7f9c0823680dbfc9": "Die ersten {shown} werden angezeigt. Tippe, um weitere zu suchen.",
+  "cad5de73d024e9e3": "Nicht jedes Repository wird aufgelistet. Tippe, um weitere zu suchen.",
+  "09c2952dae4f8496": "Repository wählen",
+  "18a9a702ad24c395": "Suchen oder OWNER/REPO eingeben…",
+  "b6328139d1a74290": "Repositorys suchen",
+  "1826435512b2840d": "{repository} verwenden",
+  "b2f2553ea134e4a7": "Du siehst dein Repository nicht?",
+  "4ad1c9902e69b817": "LibraOS GitHub App installieren oder konfigurieren",
+  "860cc0bbd59bb4d7": "Deine GitHub-Verbindung ist abgelaufen oder wurde widerrufen. Verbinde GitHub erneut, um ein Repository zu wählen.",
+  "09bbbb547c1d5cde": "Verbinde GitHub, um ein Repository für Cloud Workers zu wählen.",
+  "cd928bca2865ef95": "Installiere die LibraOS GitHub App auf den Repositorys, die Cloud Workers nutzen dürfen.",
+  "0b09602d296747ac": "Deine GitHub-Repositorys konnten nicht aufgelistet werden.",
+  "77ca0aecee5727df": "Gib das Repository als OWNER/REPO ein.",
+  "d7f5f1d85b52e771": "Keine passenden Repositorys. Gib OWNER/REPO ein, um ein nicht aufgelistetes zu verwenden.",
+  "0710072fc281dfe0": "dieser Checkout",
+  "41a6050b8761132d": "Keines der Repositorys, in die dein GitHub-Konto pushen darf, hat die LibraOS GitHub App.",
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -4384,7 +4402,7 @@
   "497643a79f9c7456": "Der Origin dieses Checkouts konnte nicht gelesen werden. Versuche es erneut oder schalte „Run in the cloud“ aus, um diese Aufgabe hier auszuführen.",
   "6726fb80ed5fc0dd": "Der Origin dieses Checkouts konnte nicht gelesen werden.",
   "b0d1b4552be2c677": "LibraOS Engine war nicht erreichbar. Versuche es erneut oder schalte „Run in the cloud“ aus, um diese Aufgabe hier auszuführen.",
-  "e2f5cc2eeccfc92b": "Cloud Workers require a GitHub repository as the checkout’s origin.",
+  "72a0e433d43c8743": "Der Origin dieses Checkouts ist kein GitHub-Repository. Wähle das GitHub-Repository, in dem die Aufgabe läuft.",
   "16c7fc3b7eaea196": [
     "Cloud repository: ",
     {
@@ -4394,6 +4412,15 @@
     }
   ],
   "264ff5bcdde342a4": "Eine Cloud-Aufgabe liefert einen Branch in diesem Repository, den du mit „Änderungen prüfen“ öffnest. Sie kann keine Issues oder Pull Requests öffnen oder kommentieren und keine anderen Repositorys erreichen.",
+  "6fbb868161ffa66b": [
+    "Eine Cloud-Aufgabe liefert einen Branch in ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". „Änderungen prüfen“ öffnet ihn nur aus einem Checkout dieses Repositorys. Sie kann keine Issues oder Pull Requests öffnen oder kommentieren und keine anderen Repositorys erreichen."
+  ],
   "84e6b0dc280d7798": "Dieses Ziel verlangt ein Issue, einen Pull Request oder einen Kommentar. Eine Cloud-Aufgabe kann das nicht und würde scheitern, nachdem sie ihr Budget verbraucht hat.",
   "94e2336d0fb6d452": "Auf diesem Computer ausführen",
   "8b21ccdccad92c0a": "Checking LibraOS credit…",
@@ -4651,6 +4678,8 @@
   "7bc584e54f1ba8d0": "Choose a worker. The default is set in LibraOS Engine.",
   "12cafaa8907f87d8": "Git hat auf diesem Computer keinen Namen oder keine E-Mail, daher kann ein Worker seine Arbeit nicht committen.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
+  "0719f5b7f3c689df": "Gib das Repository als OWNER/REPO ein.",
+  "c58855869d11f392": "Wähle das GitHub-Repository, in dem diese Cloud-Aufgabe läuft.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",
   "a7e5d8daf7e5e3fb": "LibraOS models",

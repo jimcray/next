@@ -122,6 +122,7 @@ describe("RPC authorization scopes", () => {
     expect(requiredScopeForRpcMethod(WS_METHODS.agentdCloudGitHubWait)).toBe(
       AuthEnvironmentMaintainScope,
     );
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentdCloudRepos)).toBe(AuthOrchestrationReadScope);
   });
 
   it("lets file readers see a task folder and takes source control to add a repository to it", () => {

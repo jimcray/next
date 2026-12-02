@@ -1,6 +1,6 @@
-import { type DesktopWslState, EnvironmentId } from "@t3tools/contracts";
+import { type AdvertisedEndpoint, type DesktopWslState, EnvironmentId } from "@t3tools/contracts";
 import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   applyWslEnableSelection,
   endpointDefaultPreferenceKey,
@@ -8,6 +8,7 @@ import {
   isServerNetworkAccessible,
   parseManualDesktopSshTarget,
   resolveAccessEnvironmentId,
+  resolveAdvertisedEndpointPairingUrl,
   resolveCurrentOriginPairingUrl,
   resolveTailscaleServeBaseUrl,
   selectQrEndpointOption,
@@ -216,6 +217,38 @@ describe("endpointDefaultPreferenceKey", () => {
 
     expect(endpointDefaultPreferenceKey(vpnEndpoint("100.81.22.33"))).not.toBe(
       endpointDefaultPreferenceKey(vpnEndpoint("100.82.22.33")),
+    );
+  });
+});
+
+describe("resolveAdvertisedEndpointPairingUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const lanEndpoint: AdvertisedEndpoint = {
+    id: "desktop-lan:http://192.168.1.42:4780",
+    label: "Local network",
+    provider: { id: "desktop-core", label: "Desktop", kind: "private-network", isAddon: false },
+    httpBaseUrl: "http://192.168.1.42:4780",
+    wsBaseUrl: "ws://192.168.1.42:4780",
+    reachability: "lan",
+    compatibility: { hostedHttpsApp: "mixed-content-blocked", desktopApp: "compatible" },
+    source: "desktop-core",
+    status: "available",
+  };
+
+  it("links a plain http endpoint to itself without a relay", () => {
+    vi.stubEnv("VITE_HOSTED_APP_URL", "https://next.example.test");
+    expect(resolveAdvertisedEndpointPairingUrl(lanEndpoint, "PAIRCODE")).toBe(
+      "http://192.168.1.42:4780/pair#token=PAIRCODE",
+    );
+  });
+
+  it("links any endpoint to the hosted app when the link carries a relay route", () => {
+    vi.stubEnv("VITE_HOSTED_APP_URL", "https://next.example.test");
+    expect(resolveAdvertisedEndpointPairingUrl(lanEndpoint, "PAIRCODE", true)).toBe(
+      "https://next.example.test/pair?host=http%3A%2F%2F192.168.1.42%3A4780#token=PAIRCODE",
     );
   });
 });

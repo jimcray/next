@@ -309,6 +309,17 @@ export function useAgentdCloudGitHub(cwd: string | null, target: EnvironmentId |
   );
 }
 
+/** The GitHub repositories Cloud Workers can use; query only for a list Engine truncated. */
+export function useAgentdCloudRepos(query: string | null, target: EnvironmentId | null) {
+  const environmentId = useAgentdEnvironment(target);
+  return useEnvironmentQuery(
+    environmentId === null || query === null
+      ? null
+      : agentdEnvironment.cloudRepos({ environmentId, input: { query } }),
+    useMessages(),
+  );
+}
+
 /** Whose key a chosen Cloud Workers key file holds, and whether others can read it. */
 export function useAgentdCloudKeyFile(path: string | null, target: EnvironmentId) {
   const environmentId = useAgentdEnvironment(target);

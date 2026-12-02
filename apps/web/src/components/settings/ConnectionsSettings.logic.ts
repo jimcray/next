@@ -435,10 +435,11 @@ export function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): stri
 export function resolveAdvertisedEndpointPairingUrl(
   endpoint: AdvertisedEndpoint,
   credential: string,
+  viaRelay = false,
 ): string {
-  if (endpoint.compatibility.hostedHttpsApp === "compatible") {
+  if (viaRelay || endpoint.compatibility.hostedHttpsApp === "compatible") {
     return (
-      resolveHostedPairingUrl(endpoint.httpBaseUrl, credential) ??
+      resolveHostedPairingUrl(endpoint.httpBaseUrl, credential, viaRelay) ??
       resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential)
     );
   }

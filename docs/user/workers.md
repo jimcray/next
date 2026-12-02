@@ -34,6 +34,19 @@ from the same page. In **Hand to a worker**, turn on **Run in the cloud** to che
 for the current repository.
 With an older LibraOS Engine, use **Install the GitHub App** to set up repository access.
 
+With **Run in the cloud** on, **Repository** lists the repositories your GitHub account can push
+to and that have the App. It starts on the current checkout's repository; search it to run the
+task on another one. If yours is missing, choose **Install or configure the LibraOS GitHub App**
+to change which repositories the App can use, then come back to Next and the list updates. A
+repository the list leaves out can still be typed as `OWNER/REPO`; Cloud Workers check its access
+when the task starts. A checkout whose origin isn't on GitHub can run in the cloud too, once you
+choose the repository.
+A cloud task on another repository can't be opened with **Review changes** in this checkout; open
+its branch on GitHub instead. A check command suggested for this checkout isn't used for another
+repository; enter one for it if you want the result verified.
+With an older LibraOS Engine, **Repository** is a text field that starts on the current checkout's
+repository.
+
 When a turn ends with work the agent says it could not finish, the reply offers **Run locally**,
 **Run in cloud** (once Cloud Workers are set up) and **Keep in chat**. The first two open **Hand to
 a worker** with that work as the goal; nothing starts until you choose **Start**.

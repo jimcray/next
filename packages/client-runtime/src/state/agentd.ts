@@ -241,6 +241,11 @@ export function createAgentdEnvironmentAtoms<R, E>(
       tag: WS_METHODS.agentdCloudGitHubCheck,
       staleTimeMs: 0,
     }),
+    cloudRepos: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:agentd:cloud-repos",
+      tag: WS_METHODS.agentdCloudRepos,
+      staleTimeMs: 60_000,
+    }),
     cloudGitHubConnect: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:cloud-github-connect",
       tag: WS_METHODS.agentdCloudGitHubConnect,

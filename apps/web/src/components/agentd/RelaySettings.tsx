@@ -10,6 +10,7 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import { formatAccessTimestamp } from "../settings/ConnectionsSettings.logic";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "../settings/settingsLayout";
 import { Button } from "../ui/button";
+import { SeeLibraosPlansButton } from "./LibraosPlans";
 
 /** Settings → Relay: what `lnext relay status|devices|revoke` show and do, for this computer. */
 export function RelaySettings() {
@@ -82,20 +83,25 @@ export function RelaySettings() {
                       )
               }
               control={
-                <span
-                  className={
-                    status.relay.online
-                      ? "text-sm text-success-foreground"
+                <span className="flex items-center gap-2">
+                  <span
+                    className={
+                      status.relay.online
+                        ? "text-sm text-success-foreground"
+                        : status.relay.notAllowed
+                          ? "text-sm text-destructive"
+                          : "text-sm text-muted-foreground"
+                    }
+                  >
+                    {status.relay.online
+                      ? gt("Connected")
                       : status.relay.notAllowed
-                        ? "text-sm text-destructive"
-                        : "text-sm text-muted-foreground"
-                  }
-                >
-                  {status.relay.online
-                    ? gt("Connected")
-                    : status.relay.notAllowed
-                      ? gt("Not allowed")
-                      : gt("Not connected")}
+                        ? gt("Not allowed")
+                        : gt("Not connected")}
+                  </span>
+                  {!status.relay.online && status.relay.notAllowed ? (
+                    <SeeLibraosPlansButton environmentId={environmentId} />
+                  ) : null}
                 </span>
               }
             />

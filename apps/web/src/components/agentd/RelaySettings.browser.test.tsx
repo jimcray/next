@@ -29,6 +29,9 @@ vi.mock("../../state/environments", async (importOriginal) => ({
   usePrimaryEnvironmentId: () => "env-1",
 }));
 vi.mock("../../confirmDialog", () => ({ requestConfirmDialog: state.confirm }));
+vi.mock("./LibraosPlans", () => ({
+  SeeLibraosPlansButton: () => <button type="button">See plans</button>,
+}));
 
 import { RelaySettings } from "./RelaySettings";
 
@@ -132,4 +135,28 @@ it("offers no Revoke to a session that cannot change access, and nothing to one 
   await using _screen = await render(<RelaySettings />);
   await expect.element(page.getByText(/cannot view this computer's relay/)).toBeVisible();
   await expect.element(page.getByText("My phone")).not.toBeInTheDocument();
+});
+
+it("offers the plans when the relay refuses this computer for its plans", async () => {
+  setup({
+    status: {
+      ...connected,
+      relay: {
+        relayUrl: "https://relay.example.com",
+        hostId: "host-1",
+        online: false,
+        notAllowed: true,
+      },
+    },
+  });
+  await using _screen = await render(<RelaySettings />);
+  await expect.element(page.getByText("Not allowed", { exact: true })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "See plans" })).toBeVisible();
+});
+
+it("offers no plans while the relay connection is allowed", async () => {
+  setup();
+  await using _screen = await render(<RelaySettings />);
+  await expect.element(page.getByText("Connected", { exact: true })).toBeVisible();
+  expect(page.getByRole("button", { name: "See plans" }).elements()).toHaveLength(0);
 });

@@ -350,6 +350,30 @@ describe("relay host", () => {
       }),
   );
 
+  it("opens the hosted web app with the relay route when one is configured", async () => {
+    await writeRelayConfig(stateDir, { relayUrl: relay.url, token: HOST_TOKEN, hostId: HOST_ID });
+    const pairing = await addRelayToPairingUrl({
+      stateDir,
+      pairingUrl: "http://computer.example:3773/pair#token=one-time",
+      credential: "one-time",
+      expiresAt: EPOCH + 60_000,
+      label: "phone",
+      now: EPOCH,
+      hostedAppUrl: "https://next.example.test",
+    });
+    expect(pairing.viaRelay).toBe(true);
+    const url = new URL(pairing.pairingUrl);
+    expect(url.origin).toBe("https://next.example.test");
+    expect(url.pathname).toBe("/pair");
+    expect([...url.searchParams.keys()]).toEqual(["host"]);
+    expect(url.searchParams.get("host")).toBe("http://computer.example:3773");
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    expect(fragment.get("token")).toBe("one-time");
+    expect(fragment.get("relay")).toBe(relay.url);
+    expect(fragment.get("host")).toBe(HOST_ID);
+    expect(fragment.get("dt")).not.toBeNull();
+  });
+
   it("leaves the pairing link direct when no relay is connected", async () => {
     await NodeFSP.rm(NodePath.join(stateDir, "relay", "relay.json"));
     const pairing = await addRelayToPairingUrl({
@@ -359,6 +383,7 @@ describe("relay host", () => {
       expiresAt: EPOCH + 60_000,
       label: "phone",
       now: EPOCH,
+      hostedAppUrl: "https://next.example.test",
     });
     expect(pairing).toEqual({
       pairingUrl: "http://computer.example:3773/pair#token=one-time",

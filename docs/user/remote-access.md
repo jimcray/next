@@ -60,8 +60,8 @@ allow remote clients turns the relay off.
 
 A relay can also leave remote access to your admin. If none of your plans turns
 it on, the relay refuses the computer and its phones: **Settings → Relay** says
-**Not allowed**, pairing links work only over the computer's own address, and a
-phone paired before says to ask your admin. Once your admin turns it on, the
+**Not allowed** with **See plans** beside it, pairing links work only over the
+computer's own address, and a phone paired before says to ask your admin. Once your admin turns it on, the
 computer and its phones connect again on their own within a minute.
 
 ### Pair a phone through the relay
@@ -79,6 +79,11 @@ address whenever that answers and the relay otherwise, and switches back on its
 own. Under **Settings → Environments**, the computer's row says which one it is
 using. The phone keeps its relay keys in the system keychain, on that phone
 only.
+
+When your build of LibraOS Next has a hosted web app, a pairing link that
+carries the relay opens that web app, whatever address the computer has, so any
+browser can pair with it. The one-time token and the relay details stay in the
+part of the link after `#`, which a browser never sends to a server.
 
 A browser pairs the same way when you paste the link under **Settings →
 Environments** in a LibraOS Next web app on another computer. A page served over `https://` cannot call a computer's plain
