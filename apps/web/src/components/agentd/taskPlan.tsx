@@ -267,6 +267,10 @@ export function useTaskPlan({
     if (cloud.enabled && cloud.setup?.problem === "repository") return repositoryReason;
     if (cloud.enabled && cloud.repositoryProblem === "invalid")
       return gt("Enter the repository as OWNER/REPO.");
+    if (cloud.enabled && cloud.repositoryProblem === "entering")
+      return gt("Press Enter to use the repository you typed.");
+    if (cloud.enabled && cloud.repositoryProblem === "server-outdated")
+      return gt("Update this environment’s LibraOS Next server to choose another repository.");
     if (
       cloud.enabled &&
       cloud.repositoryProblem === "missing" &&

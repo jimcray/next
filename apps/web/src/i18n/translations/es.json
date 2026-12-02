@@ -3909,6 +3909,7 @@
       "v": "v"
     }
   ],
+  "1826435512b2840d": "Usar {repository}",
   "ad883a0982d0af50": "Buscando repositorios de GitHub…",
   "d54a7a42e17b3444": "No se pudieron buscar tus repositorios de GitHub.",
   "7f9c0823680dbfc9": "Se muestran los primeros {shown}. Escribe para buscar más.",
@@ -3916,7 +3917,6 @@
   "09c2952dae4f8496": "Elige un repositorio",
   "18a9a702ad24c395": "Busca o escribe OWNER/REPO…",
   "b6328139d1a74290": "Buscar repositorios",
-  "1826435512b2840d": "Usar {repository}",
   "b2f2553ea134e4a7": "¿No ves tu repositorio?",
   "4ad1c9902e69b817": "Instalar o configurar la LibraOS GitHub App",
   "860cc0bbd59bb4d7": "Tu conexión con GitHub ha caducado o se ha revocado. Vuelve a conectar GitHub para elegir un repositorio.",
@@ -4409,6 +4409,8 @@
       "v": "v"
     }
   ],
+  "ffd93e0aeb29a00c": "El origin de este checkout no es un repositorio de GitHub. Actualiza el servidor de LibraOS Next de este entorno para elegir el repositorio de GitHub donde se ejecuta la tarea.",
+  "91300961df37f25d": "Actualiza el servidor de LibraOS Next de este entorno para elegir otro repositorio.",
   "264ff5bcdde342a4": "Una tarea en la nube entrega una rama en este repositorio, que abres con «Revisar cambios». No puede abrir ni comentar issues o pull requests, ni acceder a otros repositorios.",
   "6fbb868161ffa66b": [
     "Una tarea en la nube entrega una rama en ",
@@ -4678,6 +4680,8 @@
   "12cafaa8907f87d8": "Git no tiene nombre ni correo en este equipo, así que un worker no puede hacer commit de su trabajo.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
   "0719f5b7f3c689df": "Escribe el repositorio como OWNER/REPO.",
+  "97edf5454d2c58cb": "Pulsa Intro para usar el repositorio que escribiste.",
+  "b542beb4aa8b6df8": "Actualiza el servidor de LibraOS Next de este entorno para elegir otro repositorio.",
   "c58855869d11f392": "Elige el repositorio de GitHub donde se ejecuta esta tarea en la nube.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",

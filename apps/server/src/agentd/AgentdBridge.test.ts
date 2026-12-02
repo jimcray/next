@@ -2276,8 +2276,10 @@ describe("AgentdBridge", () => {
       const ledger = cloudLedger();
       let offer: (args: ReadonlyArray<string>) => ProcessRunner.ProcessRunOutput = () =>
         output("killed", 137);
+      let failSearch = false;
       const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
         runs.push(input.args);
+        if (failSearch && input.args[0] === "find") return Effect.succeed(output("", 1));
         const recorded = ledger.answer(input.args);
         if (recorded !== null) return Effect.succeed(recorded);
         switch (input.args.slice(0, 2).join(" ")) {
@@ -2330,6 +2332,16 @@ describe("AgentdBridge", () => {
         started: false,
         earlier: true,
       });
+      expect(offers()).toHaveLength(2);
+
+      // Engine's search failing doesn't make that task's outcome unknown: the reservation names it.
+      failSearch = true;
+      expect(yield* bridge.startTask(replace)).toMatchObject({
+        id: "hof-aabbcc",
+        started: false,
+        earlier: true,
+      });
+      failSearch = false;
       expect(offers()).toHaveLength(2);
 
       // A later submission took the project's reservation: the old Replace answers nothing now.
