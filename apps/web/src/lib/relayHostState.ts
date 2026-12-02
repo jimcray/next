@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   createAtomCommandScheduler,
   createEnvironmentRpcCommand,
-  createEnvironmentRpcQueryAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
 import { AuthAccessReadScope, WS_METHODS, type EnvironmentId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -12,17 +11,14 @@ import { connectionAtomRuntime } from "../connection/runtime";
 import { useEnvironmentQuery } from "../state/query";
 import { useEnvironmentScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
+import { makeRelayHostStatusQuery } from "./relayHostStatusQuery";
 
 // This computer's relay host: the relay it uses and the devices paired through it. The server
 // keeps the keys; `lnext relay status|devices|revoke` read and change the same state.
 
 const scheduler = createAtomCommandScheduler();
 
-const status = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
-  label: "environment-data:relay-host:status",
-  tag: WS_METHODS.relayHostStatus,
-  staleTimeMs: 10_000,
-});
+const status = makeRelayHostStatusQuery(connectionAtomRuntime);
 
 const revokeDevice = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-data:relay-host:revoke-device",
