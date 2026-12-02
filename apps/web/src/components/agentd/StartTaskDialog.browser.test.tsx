@@ -859,6 +859,26 @@ it("asks which GitHub repository a cloud task runs on when the checkout's origin
   });
 });
 
+it("opens a drafted cloud task's inputs when the checkout's origin isn't on GitHub", async () => {
+  setup("feature/export", false);
+  state.cloud = cloudReady({ project: null, githubAvailable: true });
+  state.repos = { "": reposListed({ reason: "token_revoked", repos: [], login: null }) };
+  openStartTaskDialog(threadRef, drafted, { runOn: "cloud" });
+  await using _screen = await renderDialog();
+  await expect
+    .element(page.getByText(/This checkout’s origin isn’t a GitHub repository/))
+    .toBeVisible();
+  // The list's own step, without opening Edit first.
+  await expect
+    .element(page.getByRole("button", { name: "Reconnect GitHub", exact: true }))
+    .toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
+
+  state.repos = { "": reposListed() };
+  window.dispatchEvent(new Event("focus"));
+  await expect.element(page.getByLabelText("Repository")).toHaveTextContent("Choose a repository");
+});
+
 it("does not contact the worker bridge when the checkout is detached before Start", async () => {
   setup("feature/export");
   state.refresh.mockResolvedValue(AsyncResult.success({ isRepo: true, refName: null }));

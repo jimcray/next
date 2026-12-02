@@ -5,6 +5,7 @@ import { Atom } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import * as Persistence from "../platform/persistence.ts";
+import { request } from "../rpc/client.ts";
 import { applyCommandOutputFrame, EMPTY_COMMAND_OUTPUT } from "./commandOutput.ts";
 import {
   createAtomCommandScheduler,
@@ -12,6 +13,16 @@ import {
   createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "./runtime.ts";
+
+/** What a server that predates `tag` stands for: it answers the request as unknown. */
+export const whenUnknownRequest =
+  <B>(tag: string, fallback: B) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A | B, E, R> =>
+    effect.pipe(
+      Effect.catchDefect((defect) =>
+        defect === `Unknown request tag: ${tag}` ? Effect.succeed(fallback) : Effect.die(defect),
+      ),
+    );
 
 /**
  * agentd on one environment: its status, its tasks and their output, and the commands that start
@@ -245,6 +256,11 @@ export function createAgentdEnvironmentAtoms<R, E>(
       label: "environment-data:agentd:cloud-repos",
       tag: WS_METHODS.agentdCloudRepos,
       staleTimeMs: 60_000,
+      // A server older than the list reads like an Engine without one: no Retry can add it.
+      execute: (input) =>
+        request(WS_METHODS.agentdCloudRepos, input).pipe(
+          whenUnknownRequest(WS_METHODS.agentdCloudRepos, { state: "unsupported" } as const),
+        ),
     }),
     cloudGitHubConnect: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:agentd:cloud-github-connect",
