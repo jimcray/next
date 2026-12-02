@@ -3913,6 +3913,7 @@
       "v": "v"
     }
   ],
+  "1826435512b2840d": "Usar {repository}",
   "ad883a0982d0af50": "Pesquisando repositórios do GitHub…",
   "d54a7a42e17b3444": "Não foi possível pesquisar seus repositórios do GitHub.",
   "7f9c0823680dbfc9": "Mostrando os primeiros {shown}. Digite para pesquisar mais.",
@@ -3920,7 +3921,6 @@
   "09c2952dae4f8496": "Escolha um repositório",
   "18a9a702ad24c395": "Pesquise ou digite OWNER/REPO…",
   "b6328139d1a74290": "Pesquisar repositórios",
-  "1826435512b2840d": "Usar {repository}",
   "b2f2553ea134e4a7": "Não encontra seu repositório?",
   "4ad1c9902e69b817": "Instalar ou configurar o LibraOS GitHub App",
   "860cc0bbd59bb4d7": "Sua conexão com o GitHub expirou ou foi revogada. Reconecte o GitHub para escolher um repositório.",
@@ -4413,6 +4413,8 @@
       "v": "v"
     }
   ],
+  "ffd93e0aeb29a00c": "O origin deste checkout não é um repositório do GitHub. Atualize o servidor do LibraOS Next deste ambiente para escolher o repositório do GitHub em que a tarefa é executada.",
+  "91300961df37f25d": "Atualize o servidor do LibraOS Next deste ambiente para escolher outro repositório.",
   "264ff5bcdde342a4": "Uma tarefa na nuvem entrega um branch neste repositório, que você abre com “Revisar alterações”. Ela não pode abrir nem comentar issues ou pull requests, nem acessar outros repositórios.",
   "6fbb868161ffa66b": [
     "Uma tarefa na nuvem entrega um branch em ",
@@ -4689,6 +4691,8 @@
   "12cafaa8907f87d8": "O Git não tem nome nem e-mail neste computador, então um worker não consegue fazer commit do trabalho.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
   "0719f5b7f3c689df": "Digite o repositório como OWNER/REPO.",
+  "97edf5454d2c58cb": "Pressione Enter para usar o repositório digitado.",
+  "b542beb4aa8b6df8": "Atualize o servidor do LibraOS Next deste ambiente para escolher outro repositório.",
   "c58855869d11f392": "Escolha o repositório do GitHub em que esta tarefa na nuvem é executada.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",

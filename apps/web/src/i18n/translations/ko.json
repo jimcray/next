@@ -3913,6 +3913,7 @@
     },
     "에 푸시할 수 있음"
   ],
+  "1826435512b2840d": "{repository} 사용",
   "ad883a0982d0af50": "GitHub 저장소 검색 중…",
   "d54a7a42e17b3444": "GitHub 저장소를 검색할 수 없습니다.",
   "7f9c0823680dbfc9": "처음 {shown}개를 표시합니다. 더 찾으려면 입력하세요.",
@@ -3920,7 +3921,6 @@
   "09c2952dae4f8496": "저장소 선택",
   "18a9a702ad24c395": "검색하거나 OWNER/REPO 입력…",
   "b6328139d1a74290": "저장소 검색",
-  "1826435512b2840d": "{repository} 사용",
   "b2f2553ea134e4a7": "저장소가 보이지 않나요?",
   "4ad1c9902e69b817": "LibraOS GitHub App 설치 또는 구성",
   "860cc0bbd59bb4d7": "GitHub 연결이 만료되었거나 취소되었습니다. 저장소를 선택하려면 GitHub를 다시 연결하세요.",
@@ -4412,6 +4412,8 @@
       "v": "v"
     }
   ],
+  "ffd93e0aeb29a00c": "이 체크아웃의 origin은 GitHub 저장소가 아닙니다. 작업을 실행할 GitHub 저장소를 선택하려면 이 환경의 LibraOS Next 서버를 업데이트하세요.",
+  "91300961df37f25d": "다른 저장소를 선택하려면 이 환경의 LibraOS Next 서버를 업데이트하세요.",
   "264ff5bcdde342a4": "클라우드 작업은 이 저장소의 브랜치를 결과로 남기며, ‘변경 사항 검토’로 열 수 있습니다. 이슈나 풀 리퀘스트를 열거나 댓글을 달 수 없고, 다른 저장소에도 접근할 수 없습니다.",
   "6fbb868161ffa66b": [
     "클라우드 작업은 ",
@@ -4687,6 +4689,8 @@
   "12cafaa8907f87d8": "이 컴퓨터의 Git에 이름 또는 이메일이 없어 워커가 작업을 커밋할 수 없습니다.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
   "0719f5b7f3c689df": "저장소를 OWNER/REPO 형식으로 입력하세요.",
+  "97edf5454d2c58cb": "입력한 저장소를 사용하려면 Enter 키를 누르세요.",
+  "b542beb4aa8b6df8": "다른 저장소를 선택하려면 이 환경의 LibraOS Next 서버를 업데이트하세요.",
   "c58855869d11f392": "이 클라우드 작업을 실행할 GitHub 저장소를 선택하세요.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",

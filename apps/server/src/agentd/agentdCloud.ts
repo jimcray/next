@@ -725,8 +725,12 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     // or another took its place, offering would start a second paid job beside it.
     const replacing = input.cloud.replaceSubmission;
     if (replacing !== undefined && current?.id === replacing && current.handoff !== null) {
-      const found = yield* recorded(replacing);
-      return alreadyRecorded(found?.handoff ?? current.handoff, found?.draft !== fingerprint);
+      // The reservation already names its task: a failed search only loses which draft made it.
+      const found = yield* recorded(replacing).pipe(Effect.orElseSucceed(() => undefined));
+      return alreadyRecorded(
+        found?.handoff ?? current.handoff,
+        (found === undefined ? current.fingerprint : found?.draft) !== fingerprint,
+      );
     }
     if (replacing !== undefined && current?.id !== replacing)
       return yield* commandError(

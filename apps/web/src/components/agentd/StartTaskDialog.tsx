@@ -265,6 +265,8 @@ function StartTaskDialog({
     estimate: defaults?.estimate ?? null,
     gatewayConnected,
     runOn: options.runOn,
+    // A repository chosen or typed in the inputs keeps them open, its GitHub step with it.
+    onRepositoryInput: () => setEditing(true),
   });
   const githubRefusal = useStartTaskGitHubRefusal(cloud);
   // A Replace answers for the repository it was asked about: sent to another, it would start a
@@ -323,7 +325,10 @@ function StartTaskDialog({
     issueReason !== null ||
     keysMissing ||
     // Only the inputs choose a repository, or show the GitHub step its list needs first.
-    (cloud.enabled && cloud.repository === null) ||
+    (cloud.enabled &&
+      (cloud.repository === null ||
+        cloud.repositoryProblem === "entering" ||
+        cloud.listReason !== null)) ||
     (cloud.waiting && cloud.unreachable) ||
     (cloud.enabled && !cloud.budgetValid);
   const disabled =

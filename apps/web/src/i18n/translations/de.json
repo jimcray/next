@@ -3915,6 +3915,7 @@
     },
     " übertragen"
   ],
+  "1826435512b2840d": "{repository} verwenden",
   "ad883a0982d0af50": "GitHub-Repositorys werden durchsucht…",
   "d54a7a42e17b3444": "Deine GitHub-Repositorys konnten nicht durchsucht werden.",
   "7f9c0823680dbfc9": "Die ersten {shown} werden angezeigt. Tippe, um weitere zu suchen.",
@@ -3922,7 +3923,6 @@
   "09c2952dae4f8496": "Repository wählen",
   "18a9a702ad24c395": "Suchen oder OWNER/REPO eingeben…",
   "b6328139d1a74290": "Repositorys suchen",
-  "1826435512b2840d": "{repository} verwenden",
   "b2f2553ea134e4a7": "Du siehst dein Repository nicht?",
   "4ad1c9902e69b817": "LibraOS GitHub App installieren oder konfigurieren",
   "860cc0bbd59bb4d7": "Deine GitHub-Verbindung ist abgelaufen oder wurde widerrufen. Verbinde GitHub erneut, um ein Repository zu wählen.",
@@ -4415,6 +4415,8 @@
       "v": "v"
     }
   ],
+  "ffd93e0aeb29a00c": "Der Origin dieses Checkouts ist kein GitHub-Repository. Aktualisiere den LibraOS-Next-Server dieser Umgebung, um das GitHub-Repository zu wählen, in dem die Aufgabe läuft.",
+  "91300961df37f25d": "Aktualisiere den LibraOS-Next-Server dieser Umgebung, um ein anderes Repository zu wählen.",
   "264ff5bcdde342a4": "Eine Cloud-Aufgabe liefert einen Branch in diesem Repository, den du mit „Änderungen prüfen“ öffnest. Sie kann keine Issues oder Pull Requests öffnen oder kommentieren und keine anderen Repositorys erreichen.",
   "6fbb868161ffa66b": [
     "Eine Cloud-Aufgabe liefert einen Branch in ",
@@ -4690,6 +4692,8 @@
   "12cafaa8907f87d8": "Git hat auf diesem Computer keinen Namen oder keine E-Mail, daher kann ein Worker seine Arbeit nicht committen.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
   "0719f5b7f3c689df": "Gib das Repository als OWNER/REPO ein.",
+  "97edf5454d2c58cb": "Drücke die Eingabetaste, um das eingegebene Repository zu verwenden.",
+  "b542beb4aa8b6df8": "Aktualisiere den LibraOS-Next-Server dieser Umgebung, um ein anderes Repository zu wählen.",
   "c58855869d11f392": "Wähle das GitHub-Repository, in dem diese Cloud-Aufgabe läuft.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",

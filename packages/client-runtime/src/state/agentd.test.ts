@@ -4,14 +4,14 @@ import * as Exit from "effect/Exit";
 
 import { whenUnknownRequest } from "./agentd.ts";
 
-const unsupported = whenUnknownRequest("agentd.cloudRepos", { state: "unsupported" } as const);
+const outdated = whenUnknownRequest("agentd.cloudRepos", { state: "server_outdated" } as const);
 
 it.effect("reads a server that predates a request as its fallback, and keeps other failures", () =>
   Effect.gen(function* () {
-    expect(yield* Effect.die("Unknown request tag: agentd.cloudRepos").pipe(unsupported)).toEqual({
-      state: "unsupported",
+    expect(yield* Effect.die("Unknown request tag: agentd.cloudRepos").pipe(outdated)).toEqual({
+      state: "server_outdated",
     });
-    expect(yield* Effect.succeed({ state: "listed" }).pipe(unsupported)).toEqual({
+    expect(yield* Effect.succeed({ state: "listed" }).pipe(outdated)).toEqual({
       state: "listed",
     });
     for (const failing of [
@@ -19,7 +19,7 @@ it.effect("reads a server that predates a request as its fallback, and keeps oth
       Effect.die(new Error("socket closed")),
       Effect.fail("agentd failed"),
     ]) {
-      expect(Exit.isFailure(yield* Effect.exit(failing.pipe(unsupported)))).toBe(true);
+      expect(Exit.isFailure(yield* Effect.exit(failing.pipe(outdated)))).toBe(true);
     }
   }),
 );

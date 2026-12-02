@@ -1,4 +1,4 @@
-import { WS_METHODS } from "@t3tools/contracts";
+import { type AgentdCloudReposInput, WS_METHODS } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { Atom } from "effect/reactivity";
@@ -9,6 +9,7 @@ import { request } from "../rpc/client.ts";
 import { applyCommandOutputFrame, EMPTY_COMMAND_OUTPUT } from "./commandOutput.ts";
 import {
   createAtomCommandScheduler,
+  createEnvironmentQueryAtomFamily,
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
@@ -252,14 +253,14 @@ export function createAgentdEnvironmentAtoms<R, E>(
       tag: WS_METHODS.agentdCloudGitHubCheck,
       staleTimeMs: 0,
     }),
-    cloudRepos: createEnvironmentRpcQueryAtomFamily(runtime, {
+    cloudRepos: createEnvironmentQueryAtomFamily(runtime, {
       label: "environment-data:agentd:cloud-repos",
-      tag: WS_METHODS.agentdCloudRepos,
       staleTimeMs: 60_000,
-      // A server older than the list reads like an Engine without one: no Retry can add it.
-      execute: (input) =>
+      // A server older than the list also drops a chosen repository from Start: only an update
+      // lets the task run anywhere but the checkout's origin.
+      execute: (input: AgentdCloudReposInput) =>
         request(WS_METHODS.agentdCloudRepos, input).pipe(
-          whenUnknownRequest(WS_METHODS.agentdCloudRepos, { state: "unsupported" } as const),
+          whenUnknownRequest(WS_METHODS.agentdCloudRepos, { state: "server_outdated" } as const),
         ),
     }),
     cloudGitHubConnect: createEnvironmentRpcCommand(runtime, {

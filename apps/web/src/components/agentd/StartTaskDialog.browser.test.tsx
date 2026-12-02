@@ -50,7 +50,8 @@ const state = vi.hoisted(() => ({
   cloudRefresh: vi.fn(),
   github: null as AgentdCloudGitHubCheck | null,
   // Engine's `cloud repos` answers: "" for the whole list, else per search query.
-  repos: {} as Record<string, AgentdCloudRepos>,
+  // server_outdated: a Next server from before the list, which also drops a chosen repository.
+  repos: {} as Record<string, AgentdCloudRepos | { readonly state: "server_outdated" }>,
   reposAsked: [] as string[],
   githubConnect: vi.fn(),
   githubWait: vi.fn(),
@@ -912,6 +913,24 @@ it("opens a drafted cloud task's inputs when the checkout's origin isn't on GitH
   state.repos = { "": reposListed() };
   window.dispatchEvent(new Event("focus"));
   await expect.element(page.getByLabelText("Repository")).toHaveTextContent("Choose a repository");
+});
+
+it("keeps a drafted cloud task's chosen repository and its Reconnect GitHub in view", async () => {
+  setup("feature/export", false);
+  state.cloud = cloudReady({ project: null, githubAvailable: true });
+  state.repos = { "": reposListed() };
+  openStartTaskDialog(threadRef, drafted, { runOn: "cloud" });
+  await using _screen = await renderDialog();
+  await pickRepository("octo/site");
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await expect.element(start).toBeEnabled();
+
+  state.repos = { "": reposListed({ reason: "token_revoked", repos: [], login: null }) };
+  window.dispatchEvent(new Event("focus"));
+  await expect
+    .element(page.getByRole("button", { name: "Reconnect GitHub", exact: true }))
+    .toBeVisible();
+  await expect.element(start).toBeDisabled();
 });
 
 it("does not contact the worker bridge when the checkout is detached before Start", async () => {
@@ -1864,10 +1883,12 @@ it("keeps a free-text repository field when Engine has no cloud repos, pinning w
   await expect.element(page.getByText("Don’t see your repository?")).not.toBeInTheDocument();
   const start = page.getByRole("button", { name: "Start", exact: true });
   await userEvent.fill(field, "not a repository");
+  await userEvent.keyboard("{Enter}");
   await expect.element(page.getByText("Enter the repository as OWNER/REPO.").first()).toBeVisible();
   await expect.element(start).toBeDisabled();
   // Typed as the checkout's origin, it is still sent: a later origin change can't redirect it.
   await userEvent.fill(field, "Acme/App");
+  await userEvent.keyboard("{Enter}");
   await start.click();
   expect(state.start).toHaveBeenLastCalledWith({
     environmentId: thread.environmentId,
@@ -1875,6 +1896,81 @@ it("keeps a free-text repository field when Engine has no cloud repos, pinning w
       cloud: expect.objectContaining({ project: "Acme/App" }),
     }),
   });
+});
+
+it("uses a typed repository only once it is entered, keeping the field open meanwhile", async () => {
+  setup("feature/export", false);
+  state.cloud = cloudReady({ project: null, githubAvailable: true });
+  state.repos = { "": { state: "unsupported" } };
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-abc123", started: true, note: null }),
+  );
+  openStartTaskDialog(threadRef, drafted, { runOn: "cloud" });
+  await using _screen = await renderDialog();
+  const field = page.getByRole("textbox", { name: "Repository" });
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await field.click();
+  // octo/s is a valid OWNER/REPO on the way to octo/site: it must not become the destination.
+  await userEvent.keyboard("octo/site");
+  await expect.element(field).toHaveValue("octo/site");
+  await expect.element(start).toBeDisabled();
+  await expect
+    .element(page.getByText("Press Enter to use the repository you typed."))
+    .toBeVisible();
+
+  await page.getByRole("button", { name: "Use octo/site", exact: true }).click();
+  await expect.element(field).toHaveValue("octo/site");
+  await expect.element(start).toBeEnabled();
+  // Editing it again holds Start until the new text is entered.
+  await userEvent.keyboard("{Backspace}{Backspace}");
+  await expect.element(start).toBeDisabled();
+  await userEvent.keyboard("te{Enter}");
+  await expect.element(field).toBeVisible();
+  await start.click();
+  expect(state.start).toHaveBeenLastCalledWith({
+    environmentId: thread.environmentId,
+    input: expect.objectContaining({
+      cloud: expect.objectContaining({ project: "octo/site" }),
+    }),
+  });
+});
+
+it("runs only on the checkout's origin through a Next server older than the repository list", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = { "": { state: "server_outdated" } };
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-abc123", started: true, note: null }),
+  );
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await expect
+    .element(
+      page.getByText("Update this environment’s LibraOS Next server to choose another repository."),
+    )
+    .toBeVisible();
+  // That server drops a chosen repository from Start, so none can be typed.
+  await expect.element(page.getByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const sent = state.start.mock.lastCall?.[0];
+  expect(sent?.input.cloud).not.toHaveProperty("project");
+});
+
+it("can't run a cloud task from an origin-less checkout through a Next server older than the list", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ project: null, githubAvailable: true });
+  state.repos = { "": { state: "server_outdated" } };
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await expect
+    .element(page.getByText(/Update this environment’s LibraOS Next server to choose the GitHub/))
+    .toBeVisible();
+  await expect.element(page.getByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
 });
 
 it("says a LibraOS cloud task needs the GitHub App on its repository and links its install page", async () => {

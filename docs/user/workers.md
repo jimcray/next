@@ -45,7 +45,9 @@ A cloud task on another repository can't be opened with **Review changes** in th
 its branch on GitHub instead. A check command suggested for this checkout isn't used for another
 repository; enter one for it if you want the result verified.
 With an older LibraOS Engine, **Repository** is a text field that starts on the current checkout's
-repository.
+repository; press Enter or choose **Use** after typing another. Connected to a Next server from
+before the repository list, a cloud task runs only on the checkout's repository until that server
+is updated.
 
 When a turn ends with work the agent says it could not finish, the reply offers **Run locally**,
 **Run in cloud** (once Cloud Workers are set up) and **Keep in chat**. The first two open **Hand to

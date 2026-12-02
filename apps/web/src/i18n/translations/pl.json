@@ -3914,6 +3914,7 @@
       "v": "v"
     }
   ],
+  "1826435512b2840d": "Use {repository}",
   "ad883a0982d0af50": "Searching GitHub repositories…",
   "d54a7a42e17b3444": "Couldn’t search your GitHub repositories.",
   "7f9c0823680dbfc9": "Showing the first {shown}. Type to search for more.",
@@ -3921,7 +3922,6 @@
   "09c2952dae4f8496": "Choose a repository",
   "18a9a702ad24c395": "Search or enter OWNER/REPO…",
   "b6328139d1a74290": "Search repositories",
-  "1826435512b2840d": "Use {repository}",
   "b2f2553ea134e4a7": "Don’t see your repository?",
   "4ad1c9902e69b817": "Install or configure the LibraOS GitHub App",
   "860cc0bbd59bb4d7": "Your GitHub connection has expired or been revoked. Reconnect GitHub to choose a repository.",
@@ -4414,6 +4414,8 @@
       "v": "v"
     }
   ],
+  "ffd93e0aeb29a00c": "Origin tego checkoutu nie jest repozytorium GitHub. Zaktualizuj serwer LibraOS Next tego środowiska, aby wybrać repozytorium GitHub, w którym działa zadanie.",
+  "91300961df37f25d": "Zaktualizuj serwer LibraOS Next tego środowiska, aby wybrać inne repozytorium.",
   "264ff5bcdde342a4": "A cloud task delivers a branch in this repository, which you open with Review changes. It cannot open or comment on issues or pull requests, or reach other repositories.",
   "6fbb868161ffa66b": [
     "A cloud task delivers a branch in ",
@@ -4690,6 +4692,8 @@
   "12cafaa8907f87d8": "Git has no name or email on this computer, so a worker can’t commit its work.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
   "0719f5b7f3c689df": "Enter the repository as OWNER/REPO.",
+  "97edf5454d2c58cb": "Naciśnij Enter, aby użyć wpisanego repozytorium.",
+  "b542beb4aa8b6df8": "Zaktualizuj serwer LibraOS Next tego środowiska, aby wybrać inne repozytorium.",
   "c58855869d11f392": "Choose the GitHub repository this cloud task runs on.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",
