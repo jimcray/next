@@ -2,7 +2,7 @@ import * as NodeAssert from "node:assert/strict";
 
 import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS,
-  T3_CODE_ORCHESTRATION_SECTIONS,
+  t3CodeOrchestrationSections,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { describe, it } from "vite-plus/test";
 
@@ -85,7 +85,7 @@ describe("Codex context without orchestration tools", () => {
         .map((entry) => entry.value)
         .join("\n");
 
-    for (const section of T3_CODE_ORCHESTRATION_SECTIONS.slice(0, 2)) {
+    for (const section of t3CodeOrchestrationSections().slice(0, 2)) {
       NodeAssert.ok(context(true).includes(section));
       NodeAssert.ok(!context(false).includes(section));
     }
