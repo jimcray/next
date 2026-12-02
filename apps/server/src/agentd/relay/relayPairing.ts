@@ -75,14 +75,34 @@ export interface RelayPairing {
   readonly note?: string;
 }
 
-/** The pairing link with the relay route in its fragment, which never reaches a server log. */
+/**
+ * The hosted web app's `/pair` link for a direct one: the computer's address in the query, and the
+ * fragment (token and relay route) kept as it is, so no credential is in the query or path.
+ */
+const toHostedPairingUrl = (hostedAppUrl: string, pairingUrl: string): string => {
+  const direct = new URL(pairingUrl);
+  const url = new URL("/pair", hostedAppUrl);
+  url.searchParams.set("host", direct.origin);
+  url.hash = direct.hash;
+  return url.toString();
+};
+
+/**
+ * The pairing link with the relay route in its fragment, which never reaches a server log. With a
+ * hosted web app and a route, the link opens that app, which reaches the computer through the relay
+ * from any network; without a route it stays direct, as a page there may not reach the address.
+ */
 export const addRelayToPairingUrl = async (
-  input: RelayPairingInput & { readonly pairingUrl: string },
+  input: RelayPairingInput & { readonly pairingUrl: string; readonly hostedAppUrl?: string },
 ): Promise<RelayPairing> => {
   const { route, note } = await mintRelayPairingRoute(input);
+  const routed =
+    route === undefined ? input.pairingUrl : setRelayRouteOnUrl(input.pairingUrl, route);
   return {
     pairingUrl:
-      route === undefined ? input.pairingUrl : setRelayRouteOnUrl(input.pairingUrl, route),
+      route === undefined || input.hostedAppUrl === undefined
+        ? routed
+        : toHostedPairingUrl(input.hostedAppUrl, routed),
     viaRelay: route !== undefined,
     ...(note === undefined ? {} : { note }),
   };

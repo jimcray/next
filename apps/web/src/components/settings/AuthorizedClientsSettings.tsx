@@ -180,12 +180,12 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
     : null;
   const hostedPairingUrl =
     credential && endpointUrl != null && endpointUrl !== ""
-      ? routed(resolveHostedPairingUrl(endpointUrl, credential))
+      ? routed(resolveHostedPairingUrl(endpointUrl, credential, relay !== undefined))
       : null;
   const endpointPairingUrl = (() => {
     const endpoint = selectPairingEndpoint(endpoints, defaultEndpointKey);
     return endpoint && credential
-      ? routed(resolveAdvertisedEndpointPairingUrl(endpoint, credential))
+      ? routed(resolveAdvertisedEndpointPairingUrl(endpoint, credential, relay !== undefined))
       : null;
   })();
   const endpointCopyOptions = (() => {
@@ -202,7 +202,9 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
       if (endpoint.status === "unavailable") {
         continue;
       }
-      const url = routed(resolveAdvertisedEndpointPairingUrl(endpoint, credential));
+      const url = routed(
+        resolveAdvertisedEndpointPairingUrl(endpoint, credential, relay !== undefined),
+      );
       options.push({
         id: endpoint.id,
         preferenceKey: endpointDefaultPreferenceKey(endpoint),
