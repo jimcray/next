@@ -8,4 +8,5 @@ export const productProfile = {
   mobileApp: false,
   workflows: true,
   agentFeedback: true,
+  browserCookieImport: false,
 };
