@@ -40,6 +40,7 @@ task on another one. If yours is missing, choose **Install or configure the Libr
 to change which repositories the App can use, then come back to Next and the list updates.
 A cloud task on another repository can't be opened with **Review changes** in this checkout; open
 its branch on GitHub instead.
+With an older LibraOS Engine, **Repository** shows only the current checkout's repository.
 
 When a turn ends with work the agent says it could not finish, the reply offers **Run locally**,
 **Run in cloud** (once Cloud Workers are set up) and **Keep in chat**. The first two open **Hand to
