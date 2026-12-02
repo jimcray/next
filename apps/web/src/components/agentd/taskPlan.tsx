@@ -138,10 +138,12 @@ export function useTaskPlan({
     balanceUsd: null,
     fallback: workerDefaults.budget,
   });
+  // The suggested check comes from this checkout and says nothing about another repository.
+  const suggestedCheck = cloud.enabled && cloud.picked !== null ? "" : (defaults?.check ?? "");
   const filled: TaskFields = {
     ...fields,
     budget: fields.budget.trim() || localBudget(local, dollarBudgets),
-    check: checkEdited || fields.check.trim() !== "" ? fields.check : (defaults?.check ?? ""),
+    check: checkEdited || fields.check.trim() !== "" ? fields.check : suggestedCheck,
   };
   const validation = prepareTaskFields(filled, { dollarBudgets });
   const worker = filled.worker ?? status.data?.defaultWorker ?? null;
@@ -263,6 +265,15 @@ export function useTaskPlan({
     if (cloud.enabled && cloud.setup?.problem === "setup")
       return gt("Cloud Workers aren’t set up. Check the cloud configuration and account key file.");
     if (cloud.enabled && cloud.setup?.problem === "repository") return repositoryReason;
+    if (cloud.enabled && cloud.repositoryProblem === "invalid")
+      return gt("Enter the repository as OWNER/REPO.");
+    if (
+      cloud.enabled &&
+      cloud.repositoryProblem === "missing" &&
+      !cloud.reposLoading &&
+      cloud.listReason === null
+    )
+      return gt("Choose the GitHub repository this cloud task runs on.");
     if (!cloud.enabled && cwd !== null && git.error) return git.error;
     return null;
   })();

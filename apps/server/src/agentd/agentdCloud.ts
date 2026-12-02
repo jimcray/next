@@ -500,8 +500,8 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
         : {}),
     };
     if (origin === undefined) return { ...emptySetup, ...base, checkoutUnknown: true };
-    if ((cwd !== null && project === null) || !includeBalance)
-      return { ...emptySetup, ...base, project };
+    // A checkout without a GitHub origin still reads the account: the task names its repository.
+    if (!includeBalance) return { ...emptySetup, ...base, project };
     const readAccount = run(agentdArgs.cloudBalance(), { command }).pipe(
       Effect.map(readBalance),
       Effect.catchTags({
@@ -721,6 +721,12 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
           };
 
     const current = yield* reservation;
+    // A Replace names this project's unconfirmed submission; with none here it answered a question
+    // about another project, and offering would start a second job beside that one.
+    if (input.cloud.replaceSubmission !== undefined && current === null)
+      return yield* commandError(
+        "The submission you chose to replace was for another repository, so nothing was submitted. Press Start again.",
+      );
     let submission: string;
     // An offer under an earlier reservation's key, whose task may be an earlier draft's.
     let reused = false;

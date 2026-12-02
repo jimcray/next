@@ -1,6 +1,7 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import { AgentdGitHubRepository, type EnvironmentId } from "@t3tools/contracts";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { T, useGT } from "gt-react";
+import * as Schema from "effect/Schema";
 import { ChevronDownIcon, LockIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
@@ -17,12 +18,14 @@ import {
   ComboboxStatus,
   ComboboxTrigger,
 } from "../ui/combobox";
+import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { ConnectCloudGitHub } from "./CloudGitHubAccess";
 import { ExternalLinkButton, InstallGitHubAppButton } from "./GitHubAppInstall";
 import { cloudRepositoryMatches, type CloudRepositoryList } from "./startTask.logic";
 
 const SHOWN = 100;
+const isRepository = Schema.is(AgentdGitHubRepository);
 
 /** The repositories Cloud Workers can use, re-read when the person returns from GitHub or Console. */
 export function useCloudRepos(environmentId: EnvironmentId | null) {
@@ -91,16 +94,7 @@ function CloudReposEmpty({
         </div>
       );
     case null:
-      return (
-        <div role="status" className="space-y-1.5 text-xs">
-          <p>
-            <T>
-              None of the repositories your GitHub account can push to has the LibraOS GitHub App.
-            </T>
-          </p>
-          <DontSeeRepository settingsUrl={list.settingsUrl} />
-        </div>
-      );
+      return null;
   }
 }
 
@@ -118,6 +112,46 @@ export function CloudReposUnavailable({ onRetry }: { readonly onRetry: () => voi
   );
 }
 
+/** OWNER/REPO by hand, where Engine can't list repositories: its access check decides. */
+export function CloudRepositoryField({
+  value,
+  invalid,
+  disabled,
+  onValueChange,
+}: {
+  readonly value: string;
+  readonly invalid: boolean;
+  readonly disabled: boolean;
+  readonly onValueChange: (repository: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>
+        <T>Repository</T>
+      </Label>
+      <Input
+        id={id}
+        value={value}
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- GitHub's OWNER/REPO format, typed as is in every language
+        placeholder="OWNER/REPO"
+        maxLength={140}
+        spellCheck={false}
+        autoComplete="off"
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? `${id}-hint` : undefined}
+        onChange={(event) => onValueChange(event.target.value)}
+      />
+      {invalid ? (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          <T>Enter the repository as OWNER/REPO.</T>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function CloudRepositoryPicker({
   environmentId,
   list,
@@ -130,9 +164,9 @@ export function CloudRepositoryPicker({
 }: {
   readonly environmentId: EnvironmentId;
   readonly list: CloudRepositoryList;
-  /** The repository the task runs on: the chosen one, else the checkout's origin. */
+  /** The repository the task runs on: the chosen one, else the checkout's origin; "" for none. */
   readonly value: string;
-  readonly origin: string;
+  readonly origin: string | null;
   readonly disabled: boolean;
   readonly onValueChange: (repository: string) => void;
   readonly onConnected: () => void;
@@ -152,10 +186,15 @@ export function CloudRepositoryPicker({
     wait: 300,
   });
   const remote = useAgentdCloudRepos(open ? searched : null, environmentId);
-  const remoteList =
-    searched !== null && searched === query && remote.data?.state === "listed" ? remote.data : null;
+  const { refresh: refreshSearch } = remote;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a search Engine answered is re-read, like the list, after the person changes the App's access on GitHub
+  useEffect(() => {
+    if (open && searched !== null) return subscribeDocumentReturn(refreshSearch);
+  }, [open, searched, refreshSearch]);
+  const searching = searched !== null && searched === query;
+  const remoteList = searching && remote.data?.state === "listed" ? remote.data : null;
 
-  if (list.reason !== null || list.repos.length === 0)
+  if (list.reason !== null)
     return (
       <div id={emptyId}>
         <CloudReposEmpty list={list} environmentId={environmentId} onConnected={onConnected} />
@@ -163,16 +202,25 @@ export function CloudRepositoryPicker({
     );
 
   const matches = cloudRepositoryMatches(remoteList ?? list, query);
-  const items = matches.slice(0, SHOWN).map((repo) => repo.fullName);
+  const listedNames = matches.slice(0, SHOWN).map((repo) => repo.fullName);
+  // Console scans a capped number of repositories, so one it left out can still be typed in full.
+  const typed =
+    isRepository(query) &&
+    !matches.some((repo) => repo.fullName.toLowerCase() === query.toLowerCase())
+      ? query
+      : null;
+  const items = typed === null ? listedNames : [...listedNames, typed];
   const privateRepos = new Set(matches.filter((repo) => repo.private).map((repo) => repo.fullName));
   const status =
-    searched !== null && remoteList === null && remote.error === null
+    searching && remote.data === null && remote.error === null
       ? gt("Searching GitHub repositories…")
-      : remote.error !== null && searched !== null
+      : searching && remoteList === null
         ? gt("Couldn’t search your GitHub repositories.")
-        : matches.length > SHOWN || (list.truncated && query === "")
+        : matches.length > SHOWN
           ? gt("Showing the first {shown}. Type to search for more.", { shown: SHOWN })
-          : null;
+          : list.truncated && query === ""
+            ? gt("Not every repository is listed. Type to search for more.")
+            : null;
   const selected =
     items.find((name) => name.toLowerCase() === value.toLowerCase()) ?? (value || null);
 
@@ -205,37 +253,56 @@ export function CloudRepositoryPicker({
           render={<Button variant="outline" size="sm" />}
           className="w-full justify-between"
         >
-          <span className="min-w-0 truncate">{value}</span>
+          <span
+            className={value === "" ? "min-w-0 truncate text-muted-foreground" : "min-w-0 truncate"}
+          >
+            {value === "" ? gt("Choose a repository") : value}
+          </span>
           <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
         </ComboboxTrigger>
         <ComboboxPopup className="flex w-80 flex-col">
           <ComboboxSearchInput
-            placeholder={gt("Search repositories…")}
+            placeholder={gt("Search or enter OWNER/REPO…")}
             aria-label={gt("Search repositories")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           <ComboboxEmpty>
-            <T>No repositories match.</T>
+            <T>No repositories match. Enter OWNER/REPO to use one that isn’t listed.</T>
           </ComboboxEmpty>
           <ComboboxList>
-            {items.map((name, index) => (
-              <ComboboxItem key={name} index={index} value={name}>
-                <span className="min-w-0 flex-1 truncate">{name}</span>
-                {name.toLowerCase() === origin.toLowerCase() ? (
-                  <span className="shrink-0 text-3xs text-muted-foreground">
-                    <T>this checkout</T>
+            {items.map((name, index) =>
+              name === typed ? (
+                <ComboboxItem key={`typed:${name}`} index={index} value={name}>
+                  <span className="min-w-0 flex-1 truncate">
+                    {gt("Use {repository}", { repository: name })}
                   </span>
-                ) : null}
-                {privateRepos.has(name) ? (
-                  <LockIcon aria-label={gt("Private")} className="size-3.5" />
-                ) : null}
-              </ComboboxItem>
-            ))}
+                </ComboboxItem>
+              ) : (
+                <ComboboxItem key={name} index={index} value={name}>
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  {name.toLowerCase() === origin?.toLowerCase() ? (
+                    <span className="shrink-0 text-3xs text-muted-foreground">
+                      <T>this checkout</T>
+                    </span>
+                  ) : null}
+                  {privateRepos.has(name) ? (
+                    <LockIcon aria-label={gt("Private")} className="size-3.5" />
+                  ) : null}
+                </ComboboxItem>
+              ),
+            )}
           </ComboboxList>
           {status === null ? null : <ComboboxStatus>{status}</ComboboxStatus>}
         </ComboboxPopup>
       </Combobox>
+      {list.repos.length === 0 && !list.truncated && list.login !== null ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          <T>
+            None of the repositories your GitHub account can push to has the LibraOS GitHub App.
+          </T>
+        </p>
+      ) : null}
       <DontSeeRepository settingsUrl={list.settingsUrl} />
     </div>
   );

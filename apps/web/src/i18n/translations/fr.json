@@ -3837,17 +3837,21 @@
   "ad883a0982d0af50": "Recherche des dépôts GitHub…",
   "d54a7a42e17b3444": "Impossible de rechercher vos dépôts GitHub.",
   "7f9c0823680dbfc9": "Affichage des {shown} premiers. Tapez pour en chercher d’autres.",
-  "fbe0baad806d20dd": "Rechercher des dépôts…",
+  "cad5de73d024e9e3": "Tous les dépôts ne sont pas listés. Tapez pour en chercher d’autres.",
+  "09c2952dae4f8496": "Choisir un dépôt",
+  "18a9a702ad24c395": "Rechercher ou saisir OWNER/REPO…",
   "b6328139d1a74290": "Rechercher des dépôts",
+  "1826435512b2840d": "Utiliser {repository}",
   "b2f2553ea134e4a7": "Vous ne voyez pas votre dépôt ?",
   "4ad1c9902e69b817": "Installer ou configurer la LibraOS GitHub App",
   "860cc0bbd59bb4d7": "Votre connexion GitHub a expiré ou a été révoquée. Reconnectez GitHub pour choisir un dépôt.",
   "09bbbb547c1d5cde": "Connectez GitHub pour choisir un dépôt pour Cloud Workers.",
   "cd928bca2865ef95": "Installez la LibraOS GitHub App sur les dépôts que Cloud Workers peut utiliser.",
-  "41a6050b8761132d": "Aucun des dépôts dans lesquels votre compte GitHub peut pousser n’a la LibraOS GitHub App.",
   "0b09602d296747ac": "Impossible de lister vos dépôts GitHub.",
-  "031d9bdae1628c2f": "Aucun dépôt ne correspond.",
+  "77ca0aecee5727df": "Saisissez le dépôt sous la forme OWNER/REPO.",
+  "d7f5f1d85b52e771": "Aucun dépôt ne correspond. Saisissez OWNER/REPO pour en utiliser un qui n’est pas listé.",
   "0710072fc281dfe0": "ce checkout",
+  "41a6050b8761132d": "Aucun des dépôts dans lesquels votre compte GitHub peut pousser n’a la LibraOS GitHub App.",
   "70227be0635ae14a": "Branch {branch} against the default branch, compared in {checkout}.",
   "3516a93a69d05010": "Fetching the branch from GitHub…",
   "98d35a12a5e5b9a8": "This branch has no changes against the default branch.",
@@ -4321,7 +4325,7 @@
   "497643a79f9c7456": "Impossible de lire l’origin de ce checkout. Réessayez, ou désactivez « Run in the cloud » pour exécuter cette tâche ici.",
   "6726fb80ed5fc0dd": "Impossible de lire l’origin de ce checkout.",
   "b0d1b4552be2c677": "Impossible de joindre LibraOS Engine. Réessayez, ou désactivez « Run in the cloud » pour exécuter cette tâche ici.",
-  "e2f5cc2eeccfc92b": "Cloud Workers require a GitHub repository as the checkout’s origin.",
+  "72a0e433d43c8743": "L’origin de ce checkout n’est pas un dépôt GitHub. Choisissez le dépôt GitHub sur lequel la tâche s’exécute.",
   "16c7fc3b7eaea196": [
     "Cloud repository: ",
     {
@@ -4331,6 +4335,15 @@
     }
   ],
   "264ff5bcdde342a4": "Une tâche cloud livre une branche dans ce dépôt, que vous ouvrez avec « Vérifier les modifications ». Elle ne peut ni ouvrir ni commenter des issues ou des pull requests, ni accéder à d'autres dépôts.",
+  "6fbb868161ffa66b": [
+    "Une tâche cloud livre une branche dans ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Vérifier les modifications ne l’ouvre que depuis un checkout de ce dépôt. Elle ne peut ni ouvrir ni commenter des issues ou des pull requests, ni accéder à d’autres dépôts."
+  ],
   "84e6b0dc280d7798": "Cet objectif demande une issue, une pull request ou un commentaire. Une tâche cloud ne peut pas le faire et échouerait après avoir consommé son budget.",
   "94e2336d0fb6d452": "Exécuter sur cet ordinateur",
   "8b21ccdccad92c0a": "Checking LibraOS credit…",
@@ -4589,6 +4602,8 @@
   "7bc584e54f1ba8d0": "Choose a worker. The default is set in LibraOS Engine.",
   "12cafaa8907f87d8": "Git n’a ni nom ni e-mail sur cet ordinateur, donc un worker ne peut pas commiter son travail.",
   "e0fb1011751b53eb": "Cloud Workers aren’t set up. Check the cloud configuration and account key file.",
+  "0719f5b7f3c689df": "Saisissez le dépôt sous la forme OWNER/REPO.",
+  "c58855869d11f392": "Choisissez le dépôt GitHub sur lequel cette tâche cloud s’exécute.",
   "3f8423de9feb2172": "budget up to {cap}",
   "37a4fb7fe9eb5f3b": "time limit {minutes} min",
   "a7e5d8daf7e5e3fb": "LibraOS models",

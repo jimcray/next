@@ -44,7 +44,7 @@ const isReason = Schema.is(
 
 // An Engine before `cloud repos`, or a Cloud that can't list repositories, says so in these words.
 const UNSUPPORTED =
-  /\bgithub_unsupported\b|\bunknown (?:cloud )?(?:sub)?command\b|\bflag provided but not defined\b/i;
+  /\b(?:github|repos)_unsupported\b|\bunknown (?:cloud )?(?:sub)?command\b|\bflag provided but not defined\b/i;
 
 function httpsUrl(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null;
