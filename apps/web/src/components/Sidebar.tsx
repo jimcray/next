@@ -278,7 +278,7 @@ import {
   useSidebarTab,
 } from "../sidebarTabStore";
 import { useScratchProject } from "../hooks/useScratchProject";
-import { TooltipProvider, TooltipScrollDismissArea } from "./ui/tooltip";
+import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
   composerDraftHasUserContent,
   DraftId,

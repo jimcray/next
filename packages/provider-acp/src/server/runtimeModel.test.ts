@@ -1760,48 +1760,49 @@ describe("extractMcpToolCallIdentity", () => {
     }
   });
 
-  it("unwraps T3 tool_call proxy invocations to the target tool and arguments", () => {
-    const htmlArgs = { title: "Chart", html: "<p>hi</p>", height: 320 };
-    expect(
-      extractMcpToolCallIdentity(
-        toolCallFromUpdate({
-          sessionUpdate: "tool_call",
-          toolCallId: "proxy-1",
-          kind: "other",
-          title: "Run mcp_t3-code_tool_call",
-          status: "pending",
-          rawInput: { name: "html_render", arguments: htmlArgs },
-        }),
-      ),
-    ).toEqual({
-      server: "t3-code",
-      tool: "html_render",
-      input: htmlArgs,
-    });
-
-    expect(
-      extractMcpToolCallIdentity(
-        toolCallFromUpdate({
-          sessionUpdate: "tool_call",
-          toolCallId: "proxy-2",
-          kind: "other",
+  it.each(["agentd-next", "t3-code"])(
+    "unwraps the %s deferred proxy across ACP transports",
+    (server) => {
+      const input = { title: "Chart", html: "<p>hi</p>", height: 240 };
+      const delegated = { name: "html_render", arguments: input };
+      const calls = [
+        {
+          kind: "execute" as const,
+          title: "MCP Tool tool_call",
+          rawInput: { ServerName: server, ToolName: "tool_call", Arguments: delegated },
+        },
+        {
+          title: `Run mcp_${server}_tool_call`,
+          rawInput: delegated,
+        },
+        {
           title: "Running tool_call",
-          status: "pending",
-          rawInput: {
-            server: "t3-code",
-            tool: "tool_call",
-            arguments: { name: "thread_read", arguments: { threadId: "thread-1" } },
-          },
+          rawInput: { server, tool: "tool_call", arguments: delegated },
           _meta: { is_mcp_tool_call: true },
-        }),
-      ),
-    ).toEqual({
-      server: "t3-code",
-      tool: "thread_read",
-      input: { threadId: "thread-1" },
-    });
+        },
+        {
+          title: "Render a chart",
+          rawInput: delegated,
+          _meta: { serverId: server, toolName: `mcp::${server}::tool_call` },
+        },
+      ];
+      for (const call of calls) {
+        const toolCall = toolCallFromUpdate({
+          sessionUpdate: "tool_call",
+          toolCallId: "call-mcp-proxy-1",
+          status: "completed",
+          ...call,
+        });
+        expect(extractMcpToolCallIdentity(toolCall), call.title).toEqual({
+          server: "agentd-next",
+          tool: "html_render",
+          input,
+        });
+      }
+    },
+  );
 
-    // A bare non-T3 `tool_call` title must not be misclassified as a T3 proxy call.
+  it("does not classify an unqualified tool_call as an app proxy", () => {
     expect(
       extractMcpToolCallIdentity(
         toolCallFromUpdate({
@@ -1810,10 +1811,42 @@ describe("extractMcpToolCallIdentity", () => {
           kind: "other",
           title: "tool_call",
           status: "pending",
-          rawInput: { name: "html_render", arguments: htmlArgs },
+          rawInput: { name: "html_render", arguments: { html: "<p>hi</p>" } },
         }),
       ),
     ).toBeUndefined();
+  });
+
+  it("leaves another server's proxy identity alone", () => {
+    const input = { name: "html_render", arguments: { html: "<p>hi</p>" } };
+    const toolCall = toolCallFromUpdate({
+      sessionUpdate: "tool_call",
+      toolCallId: "foreign-proxy",
+      title: "MCP Tool tool_call",
+      status: "completed",
+      rawInput: { ServerName: "charts", ToolName: "tool_call", Arguments: input },
+    });
+    expect(extractMcpToolCallIdentity(toolCall)).toEqual({
+      server: "charts",
+      tool: "tool_call",
+      input,
+    });
+  });
+
+  it.each(["tool_call", "tool_search", ""])("does not unwrap the proxy to %j", (name) => {
+    const input = { name, arguments: {} };
+    const toolCall = toolCallFromUpdate({
+      sessionUpdate: "tool_call",
+      toolCallId: "nested-proxy",
+      title: "MCP Tool tool_call",
+      status: "completed",
+      rawInput: { ServerName: "agentd-next", ToolName: "tool_call", Arguments: input },
+    });
+    expect(extractMcpToolCallIdentity(toolCall)).toEqual({
+      server: "agentd-next",
+      tool: "tool_call",
+      input,
+    });
   });
 
   it("recovers T3 identity from Hermes editor-renamed MCP tool titles", () => {
@@ -2065,30 +2098,6 @@ describe("extractMcpToolCallIdentity", () => {
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toBeUndefined();
-  });
-
-  it("unwraps T3 tool_call when Antigravity routes it through call_mcp_tool", () => {
-    const toolCall = toolCallFromUpdate({
-      sessionUpdate: "tool_call",
-      toolCallId: "call-mcp-proxy-1",
-      kind: "execute",
-      title: "MCP Tool tool_call",
-      status: "completed",
-      rawInput: {
-        ServerName: "t3-code",
-        ToolName: "tool_call",
-        Arguments: {
-          name: "html_render",
-          arguments: { title: "Chart", html: "<p>hi</p>", height: 240 },
-        },
-      },
-    });
-
-    expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "t3-code",
-      tool: "html_render",
-      input: { title: "Chart", html: "<p>hi</p>", height: 240 },
-    });
   });
 });
 

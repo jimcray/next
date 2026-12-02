@@ -10,7 +10,7 @@ import {
   deriveToolActivityPresentation,
   mergeToolActivityData,
 } from "@t3tools/shared/toolActivity";
-import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
+import { APP_MCP_SERVER_NAME, T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
 import {
   acpChangedPathsOfToolCall,
   mergeAcpChangedPaths,
@@ -1147,12 +1147,13 @@ const T3_MCP_BARE_TITLE_CALL = /^(?<tool>[A-Za-z0-9_]+)(?::\s*\{|$)/;
 const ANTIGRAVITY_TOOL_TITLE = /^Run(?:ning)? (?<name>[^\s?]+)\??$/;
 
 const T3_MCP_TOOL_CALL_PROXY = "tool_call";
+const APP_MCP_SERVER_ALIAS = /^(?:agentd[-_ ]?next|t3[-_ ]?code)$/i;
 
 function unwrapT3ToolCallProxy(
   identity: AcpMcpToolCallIdentity,
   rawInput: Record<string, unknown> | undefined,
 ): AcpMcpToolCallIdentity {
-  if (!/^t3[-_ ]?code$/i.test(identity.server) || identity.tool !== T3_MCP_TOOL_CALL_PROXY) {
+  if (!APP_MCP_SERVER_ALIAS.test(identity.server) || identity.tool !== T3_MCP_TOOL_CALL_PROXY) {
     return identity;
   }
   // Native MCP wrappers pass `{ name, arguments }` directly; `is_mcp_tool_call` nests them under `arguments`.
@@ -1172,7 +1173,7 @@ function unwrapT3ToolCallProxy(
   }
   const delegatedInput = isRecord(innerRaw?.arguments) ? innerRaw.arguments : {};
   return {
-    server: "t3-code",
+    server: APP_MCP_SERVER_NAME,
     tool: delegated,
     input: delegatedInput,
   };
@@ -1223,13 +1224,17 @@ export function extractMcpToolCallIdentity(
     : undefined;
   const metaServerId = typeof meta?.serverId === "string" ? meta.serverId.trim() : "";
   const metaToolName = typeof meta?.toolName === "string" ? meta.toolName.trim() : "";
-  if (/^(?:agentd[-_ ]?next|t3[-_ ]?code)$/i.test(metaServerId) && metaToolName.length > 0) {
+  if (APP_MCP_SERVER_ALIAS.test(metaServerId) && metaToolName.length > 0) {
     if (
       metaToolName === T3_MCP_TOOL_CALL_PROXY ||
       metaToolName.endsWith(`_${T3_MCP_TOOL_CALL_PROXY}`) ||
-      metaToolName.endsWith(`.${T3_MCP_TOOL_CALL_PROXY}`)
+      metaToolName.endsWith(`.${T3_MCP_TOOL_CALL_PROXY}`) ||
+      metaToolName.endsWith(`::${T3_MCP_TOOL_CALL_PROXY}`)
     ) {
-      return unwrapT3ToolCallProxy({ server: "t3-code", tool: T3_MCP_TOOL_CALL_PROXY }, rawInput);
+      return unwrapT3ToolCallProxy(
+        { server: metaServerId, tool: T3_MCP_TOOL_CALL_PROXY },
+        rawInput,
+      );
     }
     for (const knownTool of T3_MCP_TOOL_NAMES) {
       const boundary = metaToolName.length - knownTool.length - 1;
@@ -1246,8 +1251,8 @@ export function extractMcpToolCallIdentity(
   const gooseExtension =
     typeof gooseToolCall?.extensionName === "string" ? gooseToolCall.extensionName.trim() : "";
   const assertsForeignOrigin =
-    (metaServerId.length > 0 && !/^(?:agentd[-_ ]?next|t3[-_ ]?code)$/i.test(metaServerId)) ||
-    (gooseExtension.length > 0 && !/^(?:agentd[-_ ]?next|t3[-_ ]?code)$/i.test(gooseExtension));
+    (metaServerId.length > 0 && !APP_MCP_SERVER_ALIAS.test(metaServerId)) ||
+    (gooseExtension.length > 0 && !APP_MCP_SERVER_ALIAS.test(gooseExtension));
   // goose metadata also tags built-ins; retain their command/file projections instead of classifying as MCP.
   if (assertsForeignOrigin) {
     if (metaServerId.length === 0 || metaToolName.length === 0) return undefined;
@@ -1289,16 +1294,15 @@ export function extractMcpToolCallIdentity(
     ) {
       return { server: "agentd-next", tool: qualified[2] };
     }
-    if (
-      qualified?.[1] &&
-      qualified[2] &&
-      !/^(?:agentd[-_ ]?next|t3[-_ ]?code)$/i.test(qualified[1])
-    )
+    if (qualified?.[1] && qualified[2] && !APP_MCP_SERVER_ALIAS.test(qualified[1]))
       return { server: qualified[1], tool: qualified[2] };
     const name = ANTIGRAVITY_TOOL_TITLE.exec(trimmed)?.groups?.name ?? trimmed;
     const qualifiedMatch = T3_MCP_TITLE_CALL.exec(name) ?? T3_MCP_TITLE_SUFFIX_CALL.exec(name);
     if (qualifiedMatch?.groups?.tool === T3_MCP_TOOL_CALL_PROXY) {
-      return unwrapT3ToolCallProxy({ server: "t3-code", tool: T3_MCP_TOOL_CALL_PROXY }, rawInput);
+      return unwrapT3ToolCallProxy(
+        { server: APP_MCP_SERVER_NAME, tool: T3_MCP_TOOL_CALL_PROXY },
+        rawInput,
+      );
     }
     const match = qualifiedMatch ?? T3_MCP_BARE_TITLE_CALL.exec(name);
     const candidateTool = match?.groups?.tool;
