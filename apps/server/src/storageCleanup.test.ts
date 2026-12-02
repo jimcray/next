@@ -2777,9 +2777,12 @@ describe("orphan worktree reports", () => {
         const path = yield* Path.Path;
         const fixture = yield* cleanupFixture();
         fixture.setThreads([]);
-        const nonGitRoot = yield* fixture.fs.realPath(
+        const nonGitParent = yield* fixture.fs.realPath(
           yield* fixture.fs.makeTempDirectoryScoped({ prefix: "cleanup-non-git-" }),
         );
+        yield* fixture.fs.makeDirectory(path.join(nonGitParent, ".git"));
+        const nonGitRoot = path.join(nonGitParent, "project");
+        yield* fixture.fs.makeDirectory(nonGitRoot);
         const repoSubdir = path.join(fixture.repo, "packages", "app");
         yield* fixture.fs.makeDirectory(repoSubdir, { recursive: true });
         const symlinkParent = yield* fixture.fs.realPath(

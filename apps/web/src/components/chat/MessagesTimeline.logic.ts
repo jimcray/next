@@ -2185,8 +2185,8 @@ export function deriveMessagesTimelineRows(
             action === "read"
               ? undefined
               : action === "edit"
-              ? summarizeToolGroup(visibleGroupedEntries, resolve).summary
-              : singleToolCallLabel(singleEntry, resolve);
+                ? summarizeToolGroup(visibleGroupedEntries, resolve).summary
+                : singleToolCallLabel(singleEntry, resolve);
           nextRows.push({
             kind: "work",
             id: timelineEntry.id,

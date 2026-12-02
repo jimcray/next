@@ -646,7 +646,16 @@ const make = Effect.gen(function* () {
     const gitRepositoryRoot = Effect.fnUntraced(function* (root: string) {
       let current = path.resolve(root);
       while (true) {
-        if (yield* fs.exists(path.join(current, ".git")).pipe(Effect.orElseSucceed(() => false))) {
+        const gitPath = path.join(current, ".git");
+        const marker = yield* fs.stat(gitPath).pipe(Effect.option);
+        if (
+          Option.isSome(marker) &&
+          (marker.value.type === "File" ||
+            (marker.value.type === "Directory" &&
+              (yield* fs
+                .exists(path.join(gitPath, "HEAD"))
+                .pipe(Effect.orElseSucceed(() => false)))))
+        ) {
           return current;
         }
         const parent = path.dirname(current);

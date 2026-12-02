@@ -6,15 +6,15 @@ Run LibraOS Next as a background user service on Linux, macOS, or Windows so you
 
 Install the `lnext` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
 
-| Task                                    | Command                                                   |
-| --------------------------------------- | --------------------------------------------------------- |
-| Set up access from other devices        | `lnext up`                                                   |
-| Check how other devices reach it        | `lnext status`                                               |
-| Install and start (or repair)           | `lnext service install`                                      |
-| Check status and log path               | `lnext service status`                                       |
-| Update to a newer release               | `lnext update`                                               |
-| Restart                                 | `lnext service restart`                                      |
-| Stop and remove from startup            | `lnext service uninstall`                                    |
+| Task                                    | Command                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| Set up access from other devices        | `lnext up`                                                               |
+| Check how other devices reach it        | `lnext status`                                                           |
+| Install and start (or repair)           | `lnext service install`                                                  |
+| Check status and log path               | `lnext service status`                                                   |
+| Update to a newer release               | `lnext update`                                                           |
+| Restart                                 | `lnext service restart`                                                  |
+| Stop and remove from startup            | `lnext service uninstall`                                                |
 | Remove service, launcher, and downloads | `lnext uninstall` (keeps `~/.agentd-desktop/userdata` and `service.env`) |
 
 - Pairing codes are never written to logs; run `lnext pair` or `lnext up` on the host to connect a device.
@@ -73,13 +73,13 @@ offered and a swipe hides the pill for an hour.
 
 Run `lnext service status` on the host to see the log path and health checks:
 
-| Status                                 | Fix                                                                                                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status                                 | Fix                                                                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"` (or `ssh -t your-server '...'`), then retry setup as your normal user. Never run LibraOS Next as root. |
-| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                           |
-| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                |
-| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status agentd-desktop.service`, then run `lnext service install`.                                                      |
-| `restart-pending`                      | Run `lnext service restart` to switch to the newly installed version.                                                                              |
+| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                                |
+| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                     |
+| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status agentd-desktop.service`, then run `lnext service install`.                                                |
+| `restart-pending`                      | Run `lnext service restart` to switch to the newly installed version.                                                                                |
 
 ## Reclaim database space
 

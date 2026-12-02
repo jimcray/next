@@ -14026,7 +14026,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // T3's own tools leave what they ask with the thread's MCP session while they wait.
           // A request is T3's when it is one of those, whatever a server calls itself.
           const ownRequest =
-            (request.serverName === CLAUDE_T3_MCP_SERVER || request.serverName === LEGACY_APP_MCP_SERVER_NAME)
+            request.serverName === CLAUDE_T3_MCP_SERVER ||
+            request.serverName === LEGACY_APP_MCP_SERVER_NAME
               ? yield* mcpSessions.findApprovalRequest(context.input.threadId, request.message)
               : undefined;
           const grantKey = `${request.serverName}\u0000${request.message}`;

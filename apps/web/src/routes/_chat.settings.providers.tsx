@@ -41,7 +41,9 @@ function SettingsProvidersRoute() {
 }
 
 export const Route = createFileRoute("/_chat/settings/providers")({
-  validateSearch: (raw: Record<string, unknown>): {
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): {
     setupEndpoint?: boolean | "gateway" | undefined;
     environmentId?: EnvironmentId | undefined;
     instanceId?: ProviderInstanceId | undefined;

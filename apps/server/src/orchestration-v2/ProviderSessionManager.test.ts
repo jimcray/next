@@ -3175,7 +3175,10 @@ it.effect("ProviderSessionManagerV2 keeps user servers and skill switches with a
     assert.isDefined(captured);
     assert.deepEqual(captured?.capabilities, new Set());
     assert.deepEqual(captured?.tools?.disabledSkills, ["grill-me"]);
-    assert.deepEqual(captured?.tools?.servers.map((server) => server.name), ["docs"]);
+    assert.deepEqual(
+      captured?.tools?.servers.map((server) => server.name),
+      ["docs"],
+    );
   }),
 );
 

@@ -185,7 +185,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
           ),
         ),
       );
-      expect(output).toContain("LibraOS Next home could not be determined, so it was not restarted");
+      expect(output).toContain(
+        "LibraOS Next home could not be determined, so it was not restarted",
+      );
       expect(output).toContain(status.unitPath);
     }),
   );

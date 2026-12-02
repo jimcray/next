@@ -353,7 +353,7 @@ describe("AgentScope service", () => {
     withFakeSystemd(({ scope, units, cgroupRoot, stateDir }) =>
       Effect.gen(function* () {
         expect(yield* scope.controlGroups).toBeUndefined();
-        units.set("app-t3code-agents.slice", {
+        units.set("app-agentd-desktop-agents.slice", {
           activeState: "active",
           result: "success",
           controlGroup: "/agents",
@@ -366,7 +366,12 @@ describe("AgentScope service", () => {
         });
         const codex = yield* launchCodex(scope, "b");
         const owned = NodePath.join("/agents", ownedAgentSlice(stateDir));
-        for (const unit of [unitOf(agent), unitOf(codex)]) {
+        for (const unit of [
+          unitOf(agent),
+          unitOf(codex),
+          "t3code-claude-12345678.scope",
+          "agentd-desktop-claude-12345678.service",
+        ]) {
           NodeFS.mkdirSync(NodePath.join(cgroupRoot, owned, unit), { recursive: true });
         }
 

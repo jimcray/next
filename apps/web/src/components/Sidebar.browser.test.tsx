@@ -318,7 +318,10 @@ it("groups sessions under project and machine headings with default settings", a
     { environmentId: remote.environmentId, label: "Build server" },
   ]);
   vi.mocked(useProjects).mockReturnValue([local, remote]);
-  vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(local.id, 1), { ...threadShell(remote.id, 2), environmentId: remote.environmentId }]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    threadShell(local.id, 1),
+    { ...threadShell(remote.id, 2), environmentId: remote.environmentId },
+  ]);
   vi.mocked(useHandleNewThread).mockReturnValue({
     activeDraftThread: null,
     activeThread: null,
@@ -1550,7 +1553,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: false, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: false,
+      sidebarRowLayout: layout,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");

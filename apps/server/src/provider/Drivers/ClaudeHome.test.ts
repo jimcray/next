@@ -174,9 +174,9 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
       const instance = [
         { name: "ANTHROPIC_BASE_URL", value: "https://api.libraos.com/", sensitive: false },
       ];
-      expect(yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, instance, {})).toMatchObject(
-        keepModel,
-      );
+      expect(
+        yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, instance, {}),
+      ).toMatchObject(keepModel);
       // An explicit value stays the user's.
       const explicit = [
         ...instance,
@@ -197,9 +197,9 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
         path.join(homePath, "settings.json"),
         JSON.stringify({ env: { ANTHROPIC_BASE_URL: "https://api.libraos.com" } }),
       );
-      expect(yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, undefined, {})).toMatchObject(
-        keepModel,
-      );
+      expect(
+        yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, undefined, {}),
+      ).toMatchObject(keepModel);
     }),
   );
 });

@@ -107,37 +107,40 @@ function toolItem(output: unknown): OrchestrationV2TurnItem {
   };
 }
 
-it.each(["thread_read", "mcp__agentd-next__thread_read", "mcp__t3-code__t3_thread_read"])("uses a %s call's saved link and keeps unfinished calls in their requested environment", (toolName) => {
-  const source = EnvironmentId.make("source");
-  const remote = EnvironmentId.make("remote");
-  const threadId = ThreadId.make("task(1)");
-  const read = {
-    ...toolItem(undefined),
-    type: "dynamic_tool",
-    toolName,
-    input: { args: { threadId, environmentId: remote } },
-  } as Extract<OrchestrationV2TurnItem, { type: "dynamic_tool" }>;
-  expect(threadReadTarget(read, source)).toEqual({
-    ref: { threadId, environmentId: remote },
-    title: null,
-  });
-  expect(
-    threadReadTarget(
-      {
-        ...read,
-        input: { threadId },
-        output: {
-          thread: {
-            threadId,
-            title: "Saved title",
-            link: "[Saved title](<t3-thread://v2/remote/task(1)>)",
+it.each(["thread_read", "mcp__agentd-next__thread_read", "mcp__t3-code__t3_thread_read"])(
+  "uses a %s call's saved link and keeps unfinished calls in their requested environment",
+  (toolName) => {
+    const source = EnvironmentId.make("source");
+    const remote = EnvironmentId.make("remote");
+    const threadId = ThreadId.make("task(1)");
+    const read = {
+      ...toolItem(undefined),
+      type: "dynamic_tool",
+      toolName,
+      input: { args: { threadId, environmentId: remote } },
+    } as Extract<OrchestrationV2TurnItem, { type: "dynamic_tool" }>;
+    expect(threadReadTarget(read, source)).toEqual({
+      ref: { threadId, environmentId: remote },
+      title: null,
+    });
+    expect(
+      threadReadTarget(
+        {
+          ...read,
+          input: { threadId },
+          output: {
+            thread: {
+              threadId,
+              title: "Saved title",
+              link: "[Saved title](<t3-thread://v2/remote/task(1)>)",
+            },
           },
         },
-      },
-      source,
-    ),
-  ).toEqual({ ref: { threadId, environmentId: remote }, title: "Saved title" });
-});
+        source,
+      ),
+    ).toEqual({ ref: { threadId, environmentId: remote }, title: "Saved title" });
+  },
+);
 
 describe("tool image output parsing", () => {
   it.each(["image-only", "summary", "json"] as const)(

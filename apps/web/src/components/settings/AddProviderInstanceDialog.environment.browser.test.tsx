@@ -365,7 +365,7 @@ describe("AddProviderInstanceDialog environment routing", () => {
   });
 
   it("submits the ACP registry identity step on Enter", async () => {
-    setup();
+    setup(true);
     const mutation = deferred<{ readonly _tag: "Success"; readonly value: unknown }>();
     settingsHooks.mutate.mockReturnValueOnce(mutation.promise);
     await using _screen = await render(dialog());
@@ -385,7 +385,12 @@ describe("AddProviderInstanceDialog environment routing", () => {
     setup();
     settingsHooks.read.mockReturnValue({
       showOtherAgents: false,
-      providerInstances: { [ProviderInstanceId.make("codex")]: { driver: ProviderDriverKind.make("codex"), enabled: true } },
+      providerInstances: {
+        [ProviderInstanceId.make("codex")]: {
+          driver: ProviderDriverKind.make("codex"),
+          enabled: true,
+        },
+      },
     });
     await using _screen = await render(dialog());
     await click("Configure manually");

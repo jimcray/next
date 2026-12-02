@@ -4206,7 +4206,10 @@ export const layerWsRpc = (
       });
       const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;
       const forkHandlers: Pick<typeof handlers, ForkWsRpc["_tag"]> = handlers;
-      const otherHandlers: Pick<typeof handlers, Exclude<ServerWsRpc, SplitWsRpc | ForkWsRpc>["_tag"]> = handlers;
+      const otherHandlers: Pick<
+        typeof handlers,
+        Exclude<ServerWsRpc, SplitWsRpc | ForkWsRpc>["_tag"]
+      > = handlers;
       return Context.mergeAll(
         yield* SplitWsRpcGroup.toHandlers(splitHandlers),
         yield* ForkWsRpcGroup.toHandlers(forkHandlers),

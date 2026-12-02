@@ -567,7 +567,8 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
   if (Option.isSome(repointed)) {
     yield* Console.log("  Run lnext to get started.\n");
   } else {
-    const entry = platform === "win32" ? runtime.entryPath : hostShellWord(platform, runtime.entryPath);
+    const entry =
+      platform === "win32" ? runtime.entryPath : hostShellWord(platform, runtime.entryPath);
     yield* Console.log(`  Run ${entry}\n`);
   }
   if (servicePlan?.handedOff === true) {

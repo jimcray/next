@@ -847,7 +847,10 @@ it.layer(NodeServices.layer)("lnext update with a service whose home it cannot r
       );
     }).pipe(
       Effect.provideService(HostProcess.Platform, "linux"),
-      Effect.provideService(HostProcess.Environment, { PATH: "", T3CODE_RELEASE_BASE_URL: "https://updates.example.com/libraos" }),
+      Effect.provideService(HostProcess.Environment, {
+        PATH: "",
+        T3CODE_RELEASE_BASE_URL: "https://updates.example.com/libraos",
+      }),
     ),
   );
 });

@@ -217,7 +217,8 @@ function isAntigravityT3McpRequest(request: EffectAcpSchema.RequestPermissionReq
   const proxiedTool = ANTIGRAVITY_PROXIED_MCP_TITLE.exec(title)?.groups?.tool;
   if (proxiedTool !== undefined) {
     return (
-      (rawInput?.ServerName === APP_MCP_SERVER_NAME || rawInput?.ServerName === LEGACY_APP_MCP_SERVER_NAME) &&
+      (rawInput?.ServerName === APP_MCP_SERVER_NAME ||
+        rawInput?.ServerName === LEGACY_APP_MCP_SERVER_NAME) &&
       rawInput.ToolName === proxiedTool &&
       isAntigravityT3McpTool(proxiedTool, unknownRecord(rawInput.Arguments))
     );

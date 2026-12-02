@@ -1,9 +1,6 @@
 import * as NodeNet from "node:net";
 
-import {
-  type EnvironmentConnectReachability,
-  formatConnectReachable,
-} from "@t3tools/contracts";
+import { type EnvironmentConnectReachability, formatConnectReachable } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import { readTailscaleExitNode, type TailscaleExitNode } from "@t3tools/tailscale";
