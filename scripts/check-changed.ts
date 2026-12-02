@@ -349,6 +349,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   // It reads files other than the ones beside it, so no changed file selects it.
   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+  if (files.some((file) => /^docs\/.*\.md$|^agentd\/patches\/142-docs-sorting\.md$/.test(file))) {
+    tests.add("scripts/agentd-docs-sorting.test.ts");
+  }
   const { vitestTests, nodeTests } = splitTests(tests);
 
   // React Compiler coverage compiles every client source file, so run only the
