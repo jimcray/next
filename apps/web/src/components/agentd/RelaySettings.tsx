@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useRelayHostCommands, useRelayHostStatus } from "~/lib/relayHostState";
+import { useClientSettings } from "../../hooks/useSettings";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { formatAccessTimestamp } from "../settings/ConnectionsSettings.logic";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "../settings/settingsLayout";
@@ -143,11 +144,14 @@ function RelayDeviceRow({
   const [notice, setNotice] = useState<{ readonly failed: boolean; readonly text: string } | null>(
     null,
   );
+  const timestampFormat = useClientSettings().timestampFormat;
   const name = device.label.length > 0 ? device.label : gt("Unnamed device");
   const seen =
     device.lastConnectedAt === null
       ? gt("Not connected since it was paired")
-      : gt("Last connected {time}", { time: formatAccessTimestamp(device.lastConnectedAt) });
+      : gt("Last connected {time}", {
+          time: formatAccessTimestamp(device.lastConnectedAt, timestampFormat),
+        });
 
   async function revoke() {
     const confirmed = await requestConfirmDialog(
@@ -187,7 +191,8 @@ function RelayDeviceRow({
       title={name}
       description={
         <span className="break-words">
-          {gt("Paired {time}", { time: formatAccessTimestamp(device.addedAt) })} · {seen}
+          {gt("Paired {time}", { time: formatAccessTimestamp(device.addedAt, timestampFormat) })} ·{" "}
+          {seen}
           {notice === null ? null : (
             <span
               role={notice.failed ? "alert" : "status"}

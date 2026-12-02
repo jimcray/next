@@ -609,6 +609,8 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.equal(yield* fs.readFileString(finalPaths.entryPath), "broken\n");
     }),
   );
+
+
 });
 
 it("isVersionExecutable accepts only <version>/t3, never another drive or program", () => {

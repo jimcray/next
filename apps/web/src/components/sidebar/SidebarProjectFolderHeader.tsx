@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -12,7 +13,7 @@ import { useUiStateStore } from "../../uiStateStore";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const FOLDER_DOT_CLASS_NAME = {
   attention: "bg-warning",
@@ -34,7 +35,9 @@ export function sidebarFolderRowId(projectKey: string) {
 }
 
 /**
- * A closed project folder still says when a hidden thread needs you.
+ * A project folder in the boring sidebar. It reads like a shelf header: a trailing
+ * count and chevron, with the count only while closed and a status dot whenever hidden
+ * threads need you.
  */
 export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHeader(props: {
   group: SidebarProjectSnapshot;
@@ -61,7 +64,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         ? remoteLabel
         : `${localLabel}, ${remoteLabel}`;
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
-  const dot = collapsed
+  const hasHiddenThreads = hiddenThreads.length > 0;
+  const dot = hasHiddenThreads
     ? resolveSidebarFolderDot(
         hiddenThreads.map((thread) => ({
           ...thread,
@@ -74,6 +78,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         })),
       )
     : null;
+  const hasCount = collapsed && hiddenThreads.length > 0;
   return (
     <li
       data-testid="sidebar-project-folder"
@@ -123,26 +128,29 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           />
         </button>
       </h3>
-      <Tooltip>
-        <TooltipTrigger
+      {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
+      <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
+        <SharedTooltipTrigger
           render={
             <Button
               data-sidebar-action-for={rowId}
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt("New session in {project}", { project: group.displayName })}
+              aria-label={gt("New thread in {project}", { project: group.displayName })}
               onClick={() => props.onNewThread(group)}
             />
           }
+          label={
+            <>
+              <T>
+                New thread in <Var>{group.displayName}</Var>
+              </T>
+            </>
+          }
         >
           <SquarePenIcon aria-hidden />
-        </TooltipTrigger>
-        <TooltipPopup>
-          <T>
-            New session in <Var>{group.displayName}</Var>
-          </T>
-        </TooltipPopup>
-      </Tooltip>
+        </SharedTooltipTrigger>
+      </span>
     </li>
   );
 });

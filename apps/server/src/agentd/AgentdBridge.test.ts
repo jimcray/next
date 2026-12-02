@@ -132,6 +132,7 @@ const backgroundPolicy = BackgroundPolicy.BackgroundPolicy.of({
   snapshot: Effect.die("unused"),
   shouldRunScopeWork: () => Effect.succeed(true),
   shouldRunOpportunisticWork: Effect.succeed(true),
+  shouldRunHostWork: Effect.succeed(true),
 });
 
 const makeBridge = (env: NodeJS.ProcessEnv, run: ProcessRunner.ProcessRunner["Service"]["run"]) =>
