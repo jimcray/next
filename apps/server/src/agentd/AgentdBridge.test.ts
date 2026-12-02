@@ -1618,6 +1618,161 @@ describe("AgentdBridge", () => {
       }),
   );
 
+  it.effect("lists the repositories Cloud Workers can use through the fake Engine's JSON", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      let answer = output("");
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        const common = githubEngine(input);
+        if (common !== null) return Effect.succeed(common);
+        const line = input.args.join(" ");
+        if (!line.startsWith("cloud repos")) return Effect.die(`unexpected Engine call ${line}`);
+        calls.push(line);
+        return Effect.succeed(answer);
+      });
+      const listed = {
+        connected: true,
+        github_login: "octo",
+        repos: [
+          { full_name: "Acme/App", private: true, default_branch: "main" },
+          { full_name: "acme/docs", private: false, default_branch: "main" },
+          { full_name: "-bad/name", private: false },
+        ],
+        page: 1,
+        truncated: false,
+        installations: [],
+        install_url: "https://github.com/apps/libraos/installations/new",
+        settings_url: "https://console.libraos.com/settings",
+        token: "not-a-client-field",
+      };
+      answer = output(JSON.stringify(listed));
+      expect(yield* bridge.cloudRepos({ query: "" })).toEqual({
+        state: "listed",
+        reason: null,
+        login: "octo",
+        repos: [
+          { fullName: "Acme/App", private: true },
+          { fullName: "acme/docs", private: false },
+        ],
+        truncated: false,
+        installUrl: "https://github.com/apps/libraos/installations/new",
+        settingsUrl: "https://console.libraos.com/settings",
+      });
+
+      // A truncated list is searched by Engine: the query follows the flags, never as one itself.
+      answer = output(JSON.stringify({ ...listed, repos: [listed.repos[0]], truncated: true }));
+      expect(yield* bridge.cloudRepos({ query: "--app" })).toMatchObject({
+        truncated: true,
+        repos: [{ fullName: "Acme/App" }],
+      });
+      expect(calls).toEqual(["cloud repos --json", "cloud repos --json app"]);
+
+      for (const reason of ["not_connected", "token_revoked", "app_not_installed"]) {
+        answer = output(
+          JSON.stringify({
+            connected: reason !== "not_connected",
+            reason,
+            repos: [],
+            truncated: false,
+            install_url: "https://github.com/apps/libraos/installations/new",
+            settings_url: "javascript:alert(1)",
+          }),
+        );
+        expect(yield* bridge.cloudRepos({ query: "" })).toEqual({
+          state: "listed",
+          reason,
+          login: null,
+          repos: [],
+          truncated: false,
+          installUrl: "https://github.com/apps/libraos/installations/new",
+          settingsUrl: null,
+        });
+      }
+
+      // An Engine before `cloud repos`, or an older Console, keeps the checkout's origin.
+      for (const stderr of [
+        "unknown cloud command",
+        "cloud repos: github_unsupported: this Cloud does not provide the GitHub connection API (HTTP 404)",
+      ]) {
+        answer = { ...output("", 2), stderr };
+        expect(yield* bridge.cloudRepos({ query: "" })).toEqual({ state: "unsupported" });
+      }
+      for (const failure of [
+        { ...output("", 1), stderr: "cloud repos: 502 github_unavailable" },
+        output("not json"),
+      ]) {
+        answer = failure;
+        expect(yield* Effect.flip(bridge.cloudRepos({ query: "" }))).toMatchObject({
+          message: "LibraOS Engine couldn’t list your GitHub repositories.",
+        });
+      }
+
+      const old = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) =>
+        input.args.join(" ") === "handoff offer --help"
+          ? Effect.succeed(output("usage: agentd handoff offer [--goal G]"))
+          : input.args[0] === "version"
+            ? Effect.succeed(output("agentd v0.1.0"))
+            : Effect.die(`unexpected Engine call ${input.args.join(" ")}`),
+      );
+      expect(yield* old.cloudRepos({ query: "" })).toEqual({ state: "unsupported" });
+    }),
+  );
+
+  it.effect("offers a cloud task on the repository chosen in the picker, not the origin", () =>
+    Effect.gen(function* () {
+      const offers: Array<ReadonlyArray<string>> = [];
+      let origin = "git@github.com:acme/app.git";
+      const ledger = cloudLedger();
+      const bridge = yield* makeBridge({ AGENTD_BIN: process.execPath }, (input) => {
+        const recorded = ledger.answer(input.args);
+        if (recorded !== null) return Effect.succeed(recorded);
+        if (input.args.includes("--cloud") && !input.args.includes("--help")) {
+          offers.push(input.args);
+          ledger.record(input.args, `hof-abc12${offers.length}`, "queued");
+          return Effect.succeed(
+            output(
+              JSON.stringify({ handoff: `hof-abc12${offers.length}`, cloud: { state: "queued" } }),
+            ),
+          );
+        }
+        switch (input.args.slice(0, 2).join(" ")) {
+          case "version":
+            return Effect.succeed(output("agentd v0.1.20"));
+          case "remote get-url":
+            return Effect.succeed(output(origin));
+          case "session join":
+            return Effect.succeed(output("{}"));
+          case "handoff offer":
+            return Effect.succeed(output("usage: agentd handoff offer [--cloud]"));
+          default:
+            return Effect.die(`unexpected Engine call ${input.args.join(" ")}`);
+        }
+      });
+      const platform = yield* HostProcess.Platform;
+      const cwd = platform === "win32" ? "C:\\work\\app" : "/work/app";
+      const task = (goal: string, project?: string) =>
+        bridge.startTask({
+          cwd,
+          goal,
+          accept: [],
+          check: null,
+          cloud: {
+            modelAccess: "libraos",
+            budget: "$5",
+            ...(project === undefined ? {} : { project }),
+          },
+        });
+      const projectOf = (args: ReadonlyArray<string>) => args[args.indexOf("--project") + 1];
+
+      yield* task("On the origin");
+      yield* task("On the docs", "Acme/Docs");
+      // A chosen repository needs no GitHub origin on the checkout.
+      origin = "https://git.example.net/acme/app.git";
+      yield* task("Still on the docs", "acme/docs");
+      expect(offers.map(projectOf)).toEqual(["acme/app", "acme/docs", "acme/docs"]);
+    }),
+  );
+
   it.effect("reads Cloud plan percentages with and without legacy worker minutes", () =>
     Effect.gen(function* () {
       const monthEndsAt = "2027-01-01T00:00:00Z";

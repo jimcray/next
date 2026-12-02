@@ -8,6 +8,7 @@ import {
   type AgentdCloudGitHubRefusal,
   type AgentdCloudKeyFileCheck,
   type AgentdCloudPlanState,
+  type AgentdCloudRepos,
   type AgentdCloudSetup,
   type AgentdStartTaskResult,
   type AgentdTaskDefaults,
@@ -48,6 +49,9 @@ const state = vi.hoisted(() => ({
   openSignInPage: vi.fn(),
   cloudRefresh: vi.fn(),
   github: null as AgentdCloudGitHubCheck | null,
+  // Engine's `cloud repos` answers: "" for the whole list, else per search query.
+  repos: {} as Record<string, AgentdCloudRepos>,
+  reposAsked: [] as string[],
   githubConnect: vi.fn(),
   githubWait: vi.fn(),
   refresh: vi.fn(),
@@ -127,6 +131,15 @@ vi.mock("~/lib/agentdState", async () => {
         error: null,
         isPending: false,
         dataUpdatedAt,
+        refresh,
+      };
+    },
+    useAgentdCloudRepos: (query: string | null, environmentId: EnvironmentId | null) => {
+      const [, refresh] = useReducer((n: number) => n + 1, 0);
+      if (query !== null && environmentId !== null) state.reposAsked.push(query);
+      return {
+        data: query === null || environmentId === null ? null : (state.repos[query] ?? null),
+        error: null,
         refresh,
       };
     },
@@ -246,6 +259,8 @@ function setup(
   state.branch = branch;
   state.cloud = null;
   state.github = null;
+  state.repos = {};
+  state.reposAsked = [];
   state.githubConnect.mockReset();
   state.githubWait.mockReset();
   state.others = [];
@@ -1375,6 +1390,150 @@ it.each([
     await expect.element(start).toBeDisabled();
   },
 );
+
+const SETTINGS = "https://console.libraos.com/settings";
+const reposListed = (fields: Partial<Extract<AgentdCloudRepos, { state: "listed" }>> = {}) =>
+  ({
+    state: "listed",
+    reason: null,
+    login: "octo",
+    repos: [
+      { fullName: "Acme/App", private: true },
+      { fullName: "acme/docs", private: false },
+      { fullName: "octo/site", private: false },
+    ],
+    truncated: false,
+    installUrl: INSTALL_APP,
+    settingsUrl: SETTINGS,
+    ...fields,
+  }) satisfies AgentdCloudRepos;
+
+it("picks the cloud task's repository from the searchable list and runs on it", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = { "": reposListed() };
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-abc123", started: true, note: null }),
+  );
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  const picker = page.getByLabelText("Repository");
+  await expect.element(picker).toHaveTextContent("acme/app");
+  await expect.element(page.getByText("GitHub: octo can push to acme/app")).toBeVisible();
+  await expect
+    .element(page.getByRole("link", { name: "Install or configure the LibraOS GitHub App" }))
+    .toHaveAttribute("href", SETTINGS);
+  await expect.element(page.getByText("Don’t see your repository?")).toBeVisible();
+
+  await picker.click();
+  await expect.element(page.getByRole("option", { name: /Acme\/App/ })).toBeVisible();
+  await userEvent.fill(page.getByLabelText("Search repositories"), "DOC");
+  await expect.element(page.getByRole("option", { name: /octo\/site/ })).not.toBeInTheDocument();
+  await page.getByRole("option", { name: /acme\/docs/ }).click();
+  await expect.element(picker).toHaveTextContent("acme/docs");
+  // The checkout's GitHub access says nothing about the chosen repository.
+  await expect.element(page.getByText("GitHub: octo can push to acme/app")).not.toBeInTheDocument();
+  // The whole list was sent: the search never asked Engine again.
+  expect(state.reposAsked.every((query) => query === "")).toBe(true);
+
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  expect(state.start).toHaveBeenLastCalledWith({
+    environmentId: thread.environmentId,
+    input: expect.objectContaining({
+      cloud: expect.objectContaining({ modelAccess: "libraos", project: "acme/docs" }),
+    }),
+  });
+});
+
+it("searches a truncated repository list through Engine", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = {
+    "": reposListed({ truncated: true }),
+    "big-org": reposListed({
+      truncated: true,
+      repos: [{ fullName: "big-org/api", private: true }],
+    }),
+  };
+  await using _screen = await renderDialog();
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await page.getByLabelText("Repository").click();
+  await expect
+    .element(page.getByText("Showing the first 100. Type to search for more."))
+    .toBeVisible();
+  await userEvent.fill(page.getByLabelText("Search repositories"), "big-org");
+  await expect.element(page.getByRole("option", { name: /big-org\/api/ })).toBeVisible();
+  expect(state.reposAsked).toContain("big-org");
+});
+
+it.each([
+  { reason: "not_connected", role: "button", action: "Connect GitHub" },
+  { reason: "token_revoked", role: "button", action: "Reconnect GitHub" },
+  { reason: "app_not_installed", role: "link", action: "Install the GitHub App" },
+] as const)(
+  "shows the step for an empty repository list ($reason) once, and re-reads it on focus",
+  async ({ reason, role, action }) => {
+    setup("feature/export");
+    state.cloud = cloudReady({ githubAvailable: true });
+    state.github = { state: reason, repository: "acme/app", login: null, installUrl: INSTALL_APP };
+    state.repos = { "": reposListed({ reason, repos: [], login: null }) };
+    await using _screen = await renderDialog();
+    await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+    await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+    const step = page.getByRole(role, { name: action, exact: true });
+    await expect.element(step).toBeVisible();
+    expect(step.elements()).toHaveLength(1);
+    if (role === "link") await expect.element(step).toHaveAttribute("href", INSTALL_APP);
+    await expect.element(page.getByLabelText("Repository")).not.toBeInTheDocument();
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await expect.element(start).toBeDisabled();
+
+    // Back from GitHub or Console: the list is read again.
+    state.repos = { "": reposListed() };
+    state.github = { state: "ready", repository: "acme/app", login: "octo" };
+    window.dispatchEvent(new Event("focus"));
+    await expect.element(page.getByLabelText("Repository")).toHaveTextContent("acme/app");
+    await expect.element(start).toBeEnabled();
+  },
+);
+
+it("explains a connected account whose repositories have no App, with the Settings link", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = { "": reposListed({ repos: [] }) };
+  await using _screen = await renderDialog();
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await expect
+    .element(page.getByText(/None of the repositories your GitHub account/))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("link", { name: "Install or configure the LibraOS GitHub App" }))
+    .toHaveAttribute("href", SETTINGS);
+});
+
+it("keeps the checkout's repository line when Engine has no cloud repos", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = { "": { state: "unsupported" } };
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  await expect.element(page.getByText("GitHub: octo can push to acme/app")).toBeVisible();
+  await expect.element(page.getByLabelText("Repository")).not.toBeInTheDocument();
+  await expect.element(page.getByText("Don’t see your repository?")).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  expect(state.start).toHaveBeenLastCalledWith({
+    environmentId: thread.environmentId,
+    input: expect.objectContaining({
+      cloud: expect.not.objectContaining({ project: expect.anything() }),
+    }),
+  });
+});
 
 it("says a LibraOS cloud task needs the GitHub App on its repository and links its install page", async () => {
   setup("feature/export");

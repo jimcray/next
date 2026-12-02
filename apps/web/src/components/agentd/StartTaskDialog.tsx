@@ -651,7 +651,7 @@ function StartTaskDialog({
                     id={githubId}
                     environmentId={environmentId}
                     reason={githubRefusal.reason}
-                    repository={cloud.setup?.project ?? null}
+                    repository={cloud.repository}
                     onConnected={cloud.github.refresh}
                   />
                 ) : offeredId !== null && blocking !== null && worker !== null ? (

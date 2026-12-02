@@ -136,7 +136,7 @@ export function TaskDraftCard({
           <CloudGitHubRefusal
             environmentId={threadRef.environmentId}
             reason={githubRefusal.reason}
-            repository={cloud.setup?.project ?? null}
+            repository={cloud.repository}
             onConnected={cloud.github.refresh}
           />
         </OfferedCloudTask>

@@ -33,6 +33,7 @@ import {
   submissionSession,
 } from "./agentdCloudSubmissions.ts";
 import { makeCloudGitHub } from "./agentdCloudGitHub.ts";
+import { makeCloudRepos } from "./agentdCloudRepos.ts";
 import { agentdArgs } from "./agentdCommands.ts";
 import {
   CLOUD_REASONS,
@@ -469,6 +470,11 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     runProcess,
   });
 
+  const repos = makeCloudRepos({
+    command: cloudAgentd.pipe(Effect.map((found) => found?.command ?? null)),
+    runProcess,
+  });
+
   const cloudSetup = Effect.fn("AgentdCloud.setup")(function* ({
     cwd,
     includeBalance,
@@ -637,7 +643,7 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
       return yield* commandError(UPGRADE_CHATGPT);
     const resolved =
       subscribed && planFile === undefined ? yield* boundPlan(command, input) : input;
-    const project = yield* originProject(input.cwd);
+    const project = input.cloud.project?.toLowerCase() ?? (yield* originProject(input.cwd));
     if (project === null) return yield* commandError(originError);
     if (inFlight.has(project))
       return yield* commandError(
@@ -892,5 +898,5 @@ export const makeAgentdCloud = Effect.fn("AgentdCloud.make")(function* (deps: {
     } satisfies AgentdStartTaskResult;
   });
 
-  return { cloudSetup, cloudConfigure, startCloudTask, originProject, github };
+  return { cloudSetup, cloudConfigure, startCloudTask, originProject, github, repos };
 });
