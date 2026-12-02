@@ -1935,6 +1935,45 @@ it("uses a typed repository only once it is entered, keeping the field open mean
   });
 });
 
+it("keeps a repository still being typed when the list comes back, holding Start until it is used", async () => {
+  setup("feature/export");
+  state.cloud = cloudReady({ githubAvailable: true });
+  state.github = { state: "ready", repository: "acme/app", login: "octo" };
+  state.repos = { "": { state: "unsupported" } };
+  state.start.mockResolvedValue(
+    AsyncResult.success({ id: "hof-abc123", started: true, note: null }),
+  );
+  await using _screen = await renderDialog();
+  await userEvent.fill(page.getByLabelText("Goal"), "Fix export");
+  await page.getByRole("checkbox", { name: "Run in the cloud" }).click();
+  const field = page.getByRole("textbox", { name: "Repository" });
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await userEvent.fill(field, "octo/site");
+  await expect.element(start).toBeDisabled();
+
+  // The list recovers while octo/site is unused: it must not fall back to the checkout's acme/app.
+  const repoReads = state.reposAsked.length;
+  state.repos = { "": reposListed() };
+  window.dispatchEvent(new Event("focus"));
+  await expect.poll(() => state.reposAsked.length).toBeGreaterThan(repoReads);
+  await expect.element(field).toHaveValue("octo/site");
+  await expect.element(start).toBeDisabled();
+  await expect
+    .element(page.getByText("Press Enter to use the repository you typed."))
+    .toBeVisible();
+
+  await userEvent.keyboard("{Enter}");
+  await expect.element(field).not.toBeInTheDocument();
+  await expect.element(page.getByLabelText("Repository")).toHaveTextContent("octo/site");
+  await start.click();
+  expect(state.start).toHaveBeenLastCalledWith({
+    environmentId: thread.environmentId,
+    input: expect.objectContaining({
+      cloud: expect.objectContaining({ project: "octo/site" }),
+    }),
+  });
+});
+
 it("runs only on the checkout's origin through a Next server older than the repository list", async () => {
   setup("feature/export");
   state.cloud = cloudReady({ githubAvailable: true });

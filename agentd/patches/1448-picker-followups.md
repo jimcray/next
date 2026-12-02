@@ -15,6 +15,9 @@ field uses what was typed only on Enter, leaving it or **Use**, so a valid prefi
 destination. A delayed Replace whose reservation already names a task returns that task even when
 Engine's search fails.
 
+Release review of next#412: a repository still being typed in the field stays in view and holds
+Start when the list comes back, until Enter, leaving it or **Use** commits it.
+
 - `apps/web/src/i18n/translations/*.json` — the picker's new text in every language.
 - `packages/client-runtime/src/state/agentd.ts` — a server without the list RPC reads as outdated.
 - `docs/user/workers.md` — typing a repository, checkouts without a GitHub origin, the check.
