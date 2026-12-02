@@ -43,6 +43,18 @@ it("matches listed repositories on any part of OWNER/REPO, ignoring case", () =>
   expect(cloudRepositoryMatches(list, "nothing")).toEqual([]);
 });
 
+it("puts the exact OWNER/REPO first, ahead of longer names that contain it", () => {
+  const near = Array.from({ length: 100 }, (_, index) => ({
+    fullName: `a${String(index).padStart(3, "0")}-octo/site`,
+    private: false,
+  }));
+  const list = { repos: [...near, { fullName: "Octo/Site", private: true }] };
+  const matches = cloudRepositoryMatches(list, "octo/SITE");
+  expect(matches).toHaveLength(101);
+  expect(matches[0]).toEqual({ fullName: "Octo/Site", private: true });
+  expect(matches.slice(1)).toEqual(near);
+});
+
 it("blocks cloud dispatch until the hosted Engine checks both GitHub steps", () => {
   const unanswered = { data: null, error: null, isPending: true };
   expect(cloudGitHubProblem(false, unanswered)).toBeNull();

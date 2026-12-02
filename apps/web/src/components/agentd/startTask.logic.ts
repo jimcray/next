@@ -479,9 +479,11 @@ export function cloudRepositoryMatches(
   query: string,
 ): CloudRepositoryList["repos"] {
   const needle = query.trim().toLowerCase();
-  return needle === ""
-    ? list.repos
-    : list.repos.filter((repo) => repo.fullName.toLowerCase().includes(needle));
+  if (needle === "") return list.repos;
+  const found = list.repos.filter((repo) => repo.fullName.toLowerCase().includes(needle));
+  // The exact name leads, so no cap on the names shown can cut it off.
+  const exact = found.findIndex((repo) => repo.fullName.toLowerCase() === needle);
+  return exact <= 0 ? found : [found[exact]!, ...found.toSpliced(exact, 1)];
 }
 
 export type CloudGitHubProblem = AgentdCloudGitHubRefusal | "checking" | "unavailable";
