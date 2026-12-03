@@ -16,6 +16,7 @@ import {
 } from "./largeTextProtocol";
 import { previewFailureText } from "./previewFailureMessages";
 import VirtualTablePreview from "./VirtualTablePreview";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 const FIRST_SCREEN_BYTES = 16 * 1024;
 
@@ -214,7 +215,7 @@ export default function LargeTextViewer(props: {
       scheduleWorker();
     } else if (props.src) {
       const src = props.src;
-      void fetch(src, {
+      void relayFetch(src, {
         headers: { Range: `bytes=0-${FIRST_SCREEN_BYTES - 1}` },
         cache: "no-store",
         signal: controller.signal,

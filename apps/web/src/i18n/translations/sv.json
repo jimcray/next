@@ -4318,7 +4318,8 @@
   "a7c7bf41d6b72f87": "Anpassa kräver läsåtkomst till den här miljön.",
   "f7f8f978ca8711fa": "Relä",
   "d5c4d62add930abc": "Reläinställningarna kunde inte läsas: {error}",
-  "90a258fff61fd77e": "Av",
+  "023974d01d6ea917": "Fjärråtkomst är av",
+  "8d15f86fef05065f": "Fjärråtkomst via LibraOS",
   "e027284f11f32b9e": "Reläet har ännu inte talat om sitt värd-id för den här datorn.",
   "1ac45e840c7ff091": "Värd-id {hostId}",
   "470bcdcc9f7a3dee": "Anslutning",
@@ -4340,15 +4341,15 @@
   "c2cc71f1073116f4": "Återkalla",
   "33fff294d72270a0": "Den här anslutningen kan inte se datorns relä eller dess enheter.",
   "b708627c1c887f47": "Läser reläinställningarna…",
-  "d37f9ef6d8def872": [
-    "Den här datorn är inte ansluten till något relä. Anslut den med",
+  "cade82967e85087a": [
+    "Logga in på LibraOS för att nå den här datorn från webben och parkopplade telefoner var du än är, med totalsträckskryptering. Eller anslut ditt eget relä med",
     " ",
     {
       "t": "code",
       "i": 1,
       "c": "lnext relay connect <relay-url> --token <token>"
     },
-    " så att parkopplade telefoner når den från alla nätverk."
+    "."
   ],
   "f3bd00a00b2bd87b": "Inga enheter är parkopplade via reläet. En parkopplingslänk som skapas medan reläet är på parkopplar telefonen som öppnar den.",
   "d0e094905eebd4ed": "Arbete kvar",
@@ -10760,6 +10761,7 @@
   "d3866ead082d14e5": "Lägg till kortkommando",
   "d4345c90894a3220": "Öppna keybindings.json",
   "e56a8d51219efaa0": "Inga kortkommandon matchar sökningen.",
+  "90a258fff61fd77e": "Av",
   "4060244a7079a0d2": "När jag ber om det",
   "e88c9d8769544731": "Automatisk",
   "ac9118aa6a7db240": "Agenter skickar ingen återkoppling till LibraOS Next-teamet.",
@@ -14790,6 +14792,27 @@
   "5d18537f82794deb": "Den lokala miljön är inaktiverad.",
   "d5ef094f40aedece": "Terminalinmatning",
   "f7046b10d49caab6": "Terminalens rullningshistorik",
+  "bcdfb3a8896a25c6": "Stäng av fjärråtkomst?\nParkopplade enheter kan inte längre nå den här datorn från andra nätverk. De förblir parkopplade tills du slår på den igen.",
+  "8bcba9df1154e0b4": "Fjärråtkomsten stängdes inte av.",
+  "cd1b72cd1bdbfc79": "Stänger av…",
+  "b949b82e792e349d": "Stäng av",
+  "282567ad6d3ca736": "Slå på fjärråtkomst",
+  "6e62394589de0764": [
+    "Godkänn i webbläsaren för att slå på fjärråtkomst. Kontrollera att sidan visar",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "4253a73232769b8e": "Fjärråtkomst ingår inte i din LibraOS-plan. Välj en plan som innehåller den under Planer.",
+  "5712e81d0c51a3c4": "Öppna Planer",
   "7c4e39de80247cf0": "Det gick inte att spara reläets nycklar i den här webbläsaren.",
   "24de858bbcf05f40": "Bild {number}",
   "368d650afefe9f19": "Den här webbläsaren kan inte rita bilder.",

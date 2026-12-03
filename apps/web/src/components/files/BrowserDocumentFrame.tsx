@@ -42,6 +42,7 @@ import { FileSurfaceLoading } from "./fileSurfaceChrome";
 import type { PdfViewState } from "./PdfViewer";
 
 import { useOpenLink } from "~/browser/useOpenLink";
+import { useRelayResourceUrl } from "~/components/agentd/relay/relayResources";
 import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
 import type { ExpandedImagePreview } from "~/components/chat/ExpandedImagePreview";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
@@ -122,10 +123,14 @@ function PdfDocumentRevision(props: {
     navigator.pdfViewerEnabled &&
     !/iPad|iPhone|iPod/.test(navigator.userAgent) &&
     !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const frameSrc = useRelayResourceUrl(
+    native ? `${src.split("#", 1)[0]}#navpanes=0&view=FitH` : null,
+    "pdf",
+  );
   return native ? (
     // oxlint-disable-next-line react/iframe-missing-sandbox -- Chromium's PDF plugin requires an unsandboxed frame; src is an exact-file asset grant.
     <iframe
-      src={`${src.split("#", 1)[0]}#navpanes=0&view=FitH`}
+      src={frameSrc}
       title={props.title}
       className="block h-full min-h-0 w-full flex-1 border-0 bg-white"
     />
@@ -230,6 +235,8 @@ function FileDocument(props: {
     });
   }
   const { next } = frames;
+  const shownSrc = useRelayResourceUrl(frames.shown.src, "document");
+  const nextSrc = useRelayResourceUrl(next?.src, "document");
   const shownFrame = useRef<HTMLIFrameElement>(null);
   const nextFrame = useRef<HTMLIFrameElement>(null);
   // The page reports its scroll position (see FILE_PREVIEW_SCROLL_SCRIPT); the next revision
@@ -266,11 +273,12 @@ function FileDocument(props: {
   return (
     <div className="relative min-h-0 flex-1">
       {[next, frames.shown].map((revision) =>
-        revision === null ? null : (
+        // A relay page still loading would report the blank frame's load and be uncovered.
+        revision === null || (revision === next && nextSrc === undefined) ? null : (
           <iframe
             key={revision.key}
             ref={revision === next ? nextFrame : shownFrame}
-            src={revision.src}
+            src={revision === next ? nextSrc : shownSrc}
             title={props.title}
             className="absolute inset-0 size-full border-0"
             style={{ backgroundColor: "Canvas" }}
@@ -316,6 +324,7 @@ export function HtmlRenderDocument(props: {
     () =>
       `${props.src.split("#", 1)[0]}${htmlRenderThemeFragment(theme)}${props.containScroll ? HTML_RENDER_CONTAIN_SCROLL_FRAGMENT : ""}`,
   );
+  const frameSrc = useRelayResourceUrl(src, "document");
   const [loaded, setLoaded] = useState(false);
   const [expandedImage, setExpandedImage] = useState<ExpandedImagePreview | null>(null);
   const postTheme = () => {
@@ -450,7 +459,7 @@ export function HtmlRenderDocument(props: {
     <>
       <iframe
         ref={frameRef}
-        src={src}
+        src={frameSrc}
         title={props.title}
         // Never allow-same-origin: the opaque origin keeps the page out of the app's session.
         sandbox="allow-scripts allow-forms"

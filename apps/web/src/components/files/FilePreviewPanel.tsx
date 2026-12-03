@@ -150,6 +150,7 @@ import {
   setProjectFileQueryData,
   useProjectFileQuery,
 } from "./projectFilesQueryState";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 const NO_FILE_REVISION_ATOM = Atom.make(null);
 
@@ -2089,7 +2090,7 @@ function LargeFileActions(props: {
           void (async () => {
             const url = await refreshAssetUrl();
             if (!url) throw new Error(gt("Reconnect to the environment and try again."));
-            const response = await fetch(url);
+            const response = await relayFetch(url);
             if (!response.ok) throw new Error(gt("The file could not be loaded. Try again."));
             const downloadUrl = URL.createObjectURL(await response.blob());
             setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);

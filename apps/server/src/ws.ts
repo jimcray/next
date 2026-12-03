@@ -4186,6 +4186,7 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.relayHostStatus]: (_input) => relayHost.status(),
         [WS_METHODS.relayHostRevokeDevice]: (input) => relayHost.revokeDevice(input.deviceId),
+        [WS_METHODS.relayHostDisconnect]: (_input) => relayHost.disconnect(),
         [WS_METHODS.libraosGatewayStatus]: (_input) => libraosGateway.status,
         [WS_METHODS.libraosGatewayConnect]: (input) => libraosGateway.connect(input.key),
         [WS_METHODS.libraosGatewayDisconnect]: (_input) => libraosGateway.disconnect,

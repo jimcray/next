@@ -4,6 +4,7 @@ import { createContext, useContext, useRef, useState } from "react";
 import { audioMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { useRelayResourceUrl } from "../agentd/relay/relayResources";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "../ContextChip";
 import { middleTruncateAttachmentName } from "../composerInlineChip";
 import { Spinner } from "../ui/spinner";
@@ -54,13 +55,14 @@ function StandardAudioPreview(props: AudioPreviewProps) {
     setLoadedSource(revision === null ? null : { src: props.src, revision });
   }
   const src = loadedSource?.src ?? props.src;
+  const shownSrc = useRelayResourceUrl(src, "media");
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center p-6">
       <audio
         ref={audioRef}
         controls
         preload="metadata"
-        src={src}
+        src={shownSrc}
         aria-label={props.name}
         className="w-full max-w-xl"
         onLoadedMetadata={() => {
@@ -89,6 +91,7 @@ function AudioChip(props: AudioPreviewProps) {
   const onUnmount = useContext(AudioPreviewUnmountContext);
   const [loadedSource, setLoadedSource] = useState<string | null>(null);
   const src = loadedSource ?? props.src;
+  const shownSrc = useRelayResourceUrl(src, "media");
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -189,7 +192,7 @@ function AudioChip(props: AudioPreviewProps) {
           ref={audioRef}
           hidden
           preload="metadata"
-          src={src}
+          src={shownSrc}
           aria-label={props.name}
           onLoadedMetadata={(event) => {
             setLoadedSource(src);

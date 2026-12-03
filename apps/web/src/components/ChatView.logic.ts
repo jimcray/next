@@ -111,6 +111,7 @@ import {
   resolveSelectableProviderInstanceEntry,
   type ProviderInstanceEntry,
 } from "../providerInstances";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 
 type ThreadProjection = EnvironmentThread["projection"];
 type ThreadStructureRow = ThreadStructure["visibleTurnItems"][number];
@@ -679,7 +680,7 @@ export async function prepareRevertedMessageAttachments(input: {
       const url = resolveAssetUrl(input.httpBaseUrl, result.value.relativeUrl);
       if (url === null)
         throw new Error(m(msg("The environment returned an invalid attachment URL.")));
-      const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      const response = await relayFetch(url, { signal: AbortSignal.timeout(30_000) });
       if (!response.ok)
         throw new Error(m(msg("Could not restore attachment: {name}", { name: attachment.name })));
       const file = new File([await response.blob()], attachment.name, {

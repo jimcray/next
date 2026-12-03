@@ -6,6 +6,7 @@ import type { OfficePreviewKind } from "@t3tools/shared/filePreview";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import { relayFetch } from "~/components/agentd/relay/relayResources";
 import { m } from "~/i18n/messages";
 import { useStableCallback } from "~/hooks/useStableCallback";
 
@@ -33,7 +34,7 @@ type Workbook = Extract<OfficeWorkerResult, { type: "ods" }>;
 const OpenXmlOfficeViewer = lazy(() => import("./OpenXmlOfficeViewer"));
 
 async function readOfficeFile(src: string, signal: AbortSignal) {
-  const response = await fetch(src, { signal });
+  const response = await relayFetch(src, { signal });
   if (!response.ok)
     throw new Error(m(msg("The file could not be loaded. Close it and try again.")));
   if (Number(response.headers.get("content-length")) > OFFICE_PREVIEW_MAX_BYTES)

@@ -4341,16 +4341,6 @@
   "c2cc71f1073116f4": "Unieważnij",
   "33fff294d72270a0": "This connection cannot view this computer's relay or its devices.",
   "b708627c1c887f47": "Reading the relay settings…",
-  "d37f9ef6d8def872": [
-    "This computer is not connected to a relay. Connect it with",
-    " ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "lnext relay connect <relay-url> --token <token>"
-    },
-    " so paired phones reach it from any network."
-  ],
   "f3bd00a00b2bd87b": "No devices are paired through the relay. A pairing link made while the relay is on pairs the phone that opens it.",
   "d0e094905eebd4ed": "Work left",
   "733d7868da104e3b": "The agent says work is left",
@@ -14907,5 +14897,38 @@
   "27d76249d09eb69f": "Przewodnik przeglądu gotowy",
   "faa3bb26abb39c93": "Przewodnik przeglądu nie powiódł się",
   "b7df38b7d8792d78": "Otwórz przewodnik",
-  "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu"
+  "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu",
+  "023974d01d6ea917": "Dostęp zdalny jest wyłączony",
+  "8d15f86fef05065f": "Dostęp zdalny przez LibraOS",
+  "cade82967e85087a": [
+    "Zaloguj się do LibraOS, aby łączyć się z tym komputerem z przeglądarki i sparowanych telefonów z dowolnego miejsca, z szyfrowaniem end-to-end. Możesz też podłączyć własny relay poleceniem",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "lnext relay connect <relay-url> --token <token>"
+    },
+    "."
+  ],
+  "bcdfb3a8896a25c6": "Wyłączyć dostęp zdalny?\nSparowane urządzenia nie będą już mogły łączyć się z tym komputerem z innych sieci. Pozostaną sparowane na wypadek ponownego włączenia.",
+  "8bcba9df1154e0b4": "Dostęp zdalny nie został wyłączony.",
+  "cd1b72cd1bdbfc79": "Wyłączanie…",
+  "b949b82e792e349d": "Wyłącz",
+  "282567ad6d3ca736": "Włącz dostęp zdalny",
+  "6e62394589de0764": [
+    "Zatwierdź w przeglądarce, aby włączyć dostęp zdalny. Sprawdź, czy strona pokazuje",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "4253a73232769b8e": "Dostęp zdalny nie jest objęty Twoim planem LibraOS. Wybierz plan, który go obejmuje, na stronie Plany.",
+  "5712e81d0c51a3c4": "Otwórz Plany"
 }

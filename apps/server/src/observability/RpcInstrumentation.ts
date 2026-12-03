@@ -363,6 +363,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.libraosGatewayPlanCheckout]: "libraosGateway",
   [WS_METHODS.relayHostStatus]: "relayHost",
   [WS_METHODS.relayHostRevokeDevice]: "relayHost",
+  [WS_METHODS.relayHostDisconnect]: "relayHost",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

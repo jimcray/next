@@ -36,6 +36,31 @@ Signing in to the relay is not enough to reach the computer. A phone gets in
 only after it pairs with a link from this computer, and the phone still signs in
 to LibraOS Next with that link, as on a LAN.
 
+### Turn on remote access with LibraOS
+
+With a LibraOS account, the LibraOS Console runs the relay for you. In
+**Settings → Relay**, choose **Turn on remote access** and approve in your
+browser, checking that the page shows the same code. The computer registers
+with the Console and connects within a few seconds; nothing is copied by hand.
+It then appears under **My computers** in the Console.
+
+Pairing links made while it is on open the LibraOS Next web app, so a browser
+on any network can pair and reach the computer through the relay. A phone pairs
+with the same link, and `lnext pair` prints it too.
+
+Remote access has to be part of your LibraOS plan. If it is not, turning it on
+says so and links to **Plans**, and nothing is kept on the computer.
+
+If your organization's policy does not allow connecting from other devices,
+remote access cannot be turned on. A computer that already has it stays
+registered but does not connect to the relay until the policy allows it again.
+
+**Turn off** in **Settings → Relay** stops using the relay. Paired phones and
+browsers stay paired for when you turn it on again; remove the computer from
+**My computers** in the Console to drop it there as well. A computer already
+connected to another relay with `lnext relay connect` keeps it: disconnect that
+relay first.
+
 ### Connect the computer
 
 1. In the relay's web app, add this computer. It shows a host token once.

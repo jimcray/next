@@ -32,6 +32,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { formatElapsedDurationLabel, formatExpiresInLabel } from "../../timestampFormat";
 import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
+import { libraosHostedPairingUrl } from "../agentd/relay/relayPairingLink";
 import {
   canRevokeOtherClients,
   isQrShareableEndpoint,
@@ -218,7 +219,15 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
     }
     return options;
   })();
+  const libraosPairingUrl = credential
+    ? libraosHostedPairingUrl({
+        host: endpointUrl || (servedByEnvironment ? window.location.origin : ""),
+        credential,
+        relay,
+      })
+    : null;
   const shareablePairingUrl =
+    libraosPairingUrl ??
     endpointPairingUrl ??
     (credential && endpointUrl != null && endpointUrl !== ""
       ? (hostedPairingUrl ?? routed(resolveDesktopPairingUrl(endpointUrl, credential)))
