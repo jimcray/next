@@ -109,16 +109,21 @@ export const buildHostedAppUrl = Effect.gen(function* () {
 
 /**
  * The pairing link with the relay route in its fragment, which never reaches a server log. For the
- * LibraOS Console's relay and a build with a hosted app, the hosted app's link, as Settings makes.
+ * LibraOS Console's relay and a build with a hosted app, or any relay with the operator's hosted
+ * app, the hosted app's link, as Settings makes.
  */
 export const addRelayToPairingUrl = async (
   input: RelayPairingInput & {
     readonly pairingUrl: string;
+    /** The operator's hosted app (T3CODE_HOSTED_APP_URL): used with any relay. */
     readonly hostedAppUrl?: string | undefined;
+    /** The build's hosted app: used with the LibraOS Console's relay only. */
+    readonly libraosHostedAppUrl?: string | undefined;
   },
 ): Promise<RelayPairing> => {
   const { route, libraos, note } = await mintRelayPairingRoute(input);
-  const hostedAppUrl = libraos === true ? input.hostedAppUrl : undefined;
+  const hostedAppUrl =
+    input.hostedAppUrl ?? (libraos === true ? input.libraosHostedAppUrl : undefined);
   return {
     pairingUrl:
       route === undefined

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useRelayHostCommands, useRelayHostStatus } from "~/lib/relayHostState";
+import { useClientSettings } from "../../hooks/useSettings";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { formatAccessTimestamp } from "../settings/ConnectionsSettings.logic";
@@ -13,6 +14,7 @@ import { SettingsPageContainer, SettingsRow, SettingsSection } from "../settings
 import { Button } from "../ui/button";
 import { TurnOffRemoteAccess, TurnOnRemoteAccess } from "./relay/LibraosRemoteAccess";
 import { RelayPlanNotice } from "./relay/RelayPlanNotice";
+import { SeeLibraosPlansButton } from "./LibraosPlans";
 
 /** Settings → Relay: what `lnext relay status|devices|revoke` show and do, for this computer. */
 export function RelaySettings() {
@@ -110,20 +112,29 @@ export function RelaySettings() {
                 )
               }
               control={
-                <span
-                  className={
-                    status.relay.online
-                      ? "text-sm text-success-foreground"
+                <span className="flex items-center gap-2">
+                  <span
+                    className={
+                      status.relay.online
+                        ? "text-sm text-success-foreground"
+                        : status.relay.notAllowed || policyDenial !== undefined
+                          ? "text-sm text-destructive"
+                          : "text-sm text-muted-foreground"
+                    }
+                  >
+                    {status.relay.online
+                      ? gt("Connected")
                       : status.relay.notAllowed || policyDenial !== undefined
-                        ? "text-sm text-destructive"
-                        : "text-sm text-muted-foreground"
-                  }
-                >
-                  {status.relay.online
-                    ? gt("Connected")
-                    : status.relay.notAllowed || policyDenial !== undefined
-                      ? gt("Not allowed")
-                      : gt("Not connected")}
+                        ? gt("Not allowed")
+                        : gt("Not connected")}
+                  </span>
+                  {/* The LibraOS relay's refusal carries its own Plans link in the description. */}
+                  {!status.relay.online &&
+                  status.relay.notAllowed &&
+                  !status.relay.libraos &&
+                  policyDenial === undefined ? (
+                    <SeeLibraosPlansButton environmentId={environmentId} />
+                  ) : null}
                 </span>
               }
             />
@@ -172,11 +183,14 @@ function RelayDeviceRow({
   const [notice, setNotice] = useState<{ readonly failed: boolean; readonly text: string } | null>(
     null,
   );
+  const timestampFormat = useClientSettings().timestampFormat;
   const name = device.label.length > 0 ? device.label : gt("Unnamed device");
   const seen =
     device.lastConnectedAt === null
       ? gt("Not connected since it was paired")
-      : gt("Last connected {time}", { time: formatAccessTimestamp(device.lastConnectedAt) });
+      : gt("Last connected {time}", {
+          time: formatAccessTimestamp(device.lastConnectedAt, timestampFormat),
+        });
 
   async function revoke() {
     const confirmed = await requestConfirmDialog(
@@ -216,7 +230,8 @@ function RelayDeviceRow({
       title={name}
       description={
         <span className="break-words">
-          {gt("Paired {time}", { time: formatAccessTimestamp(device.addedAt) })} · {seen}
+          {gt("Paired {time}", { time: formatAccessTimestamp(device.addedAt, timestampFormat) })} ·{" "}
+          {seen}
           {notice === null ? null : (
             <span
               role={notice.failed ? "alert" : "status"}

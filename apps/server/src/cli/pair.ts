@@ -48,6 +48,7 @@ import {
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
 import { addRelayToPairingUrl, buildHostedAppUrl } from "../agentd/relay/relayPairing.ts";
+import { hostedAppUrlConfig } from "../cloud/publicConfig.ts";
 import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
@@ -607,7 +608,8 @@ export const pairCommand = Command.make("pair", {
         label: flags.label,
       });
       const now = yield* Clock.currentTimeMillis;
-      const hostedAppUrl = yield* buildHostedAppUrl;
+      const libraosHostedAppUrl = yield* buildHostedAppUrl;
+      const hostedAppUrl = yield* hostedAppUrlConfig.pipe(Effect.option);
       const relayPairing = yield* Effect.promise(() =>
         addRelayToPairingUrl({
           stateDir: config.stateDir,
@@ -617,7 +619,8 @@ export const pairCommand = Command.make("pair", {
           label: Option.getOrElse(flags.label, () => "libraos-next pair"),
           now,
           pairingLinkId: issued.id,
-          hostedAppUrl,
+          libraosHostedAppUrl,
+          ...(Option.isSome(hostedAppUrl) ? { hostedAppUrl: hostedAppUrl.value } : {}),
         }),
       );
       const pairingUrl = relayPairing.pairingUrl;

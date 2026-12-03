@@ -217,6 +217,8 @@ export const LibraosGatewayPlan = Schema.Struct({
   interval: Schema.Literals(["month", "year"]),
   /** Console's English summary, shown as is. */
   summary: Schema.String,
+  /** Console's lines of what the plan includes, as on its Plans page; older Consoles send none. */
+  includes: Schema.optional(Schema.Array(Schema.String)),
   state: LibraosGatewayPlanState,
 });
 export type LibraosGatewayPlan = typeof LibraosGatewayPlan.Type;

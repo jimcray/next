@@ -11,6 +11,7 @@ import {
   EnvironmentId,
   ThreadId,
   type AgentdApproval,
+  type AgentdCloudGitHubRefusal,
   type AgentdTask,
   type AgentdTaskRow,
 } from "@t3tools/contracts";
@@ -66,6 +67,8 @@ vi.mock("../../lib/agentdState", async () => {
       approvals: () => Atom.make(AsyncResult.success(bridge.approvals())),
       stopTask: { permissionAtom: () => canStop },
       recheckTask: { permissionAtom: () => Atom.make(bridge.canRecheck()) },
+      cloudGitHubConnect: { permissionAtom: () => canStop, label: "github-connect" },
+      cloudGitHubWait: { label: "github-wait" },
       cloudReview: (target: unknown) => target,
     },
     useAgentdApprovals: () => ({ data: bridge.approvals(), error: null }),
@@ -778,3 +781,38 @@ it("explains a cloud task the GitHub App couldn't reach its repository for, with
   await expect.element(screen.getByText(/must install the Cloud Workers GitHub App/)).toBeVisible();
   expect(screen.getByRole("link", { name: "Install the GitHub App" }).query()).toBeNull();
 });
+
+it.each([
+  { reason: "not_connected", role: "button", action: "Connect GitHub" },
+  { reason: "no_push", role: "link", action: "Open repository on GitHub" },
+  { reason: "app_not_installed", role: "link", action: "Install the GitHub App" },
+] satisfies ReadonlyArray<{
+  reason: AgentdCloudGitHubRefusal;
+  role: "button" | "link";
+  action: string;
+}>)(
+  "shows the action for a recorded cloud task refused with $reason",
+  async ({ reason, role, action }) => {
+    setup();
+    const failed = { ...finished, cloudState: "failed", project: "acme/app" };
+    bridge.useAgentdTasks.mockReturnValue(answer([failed]));
+    bridge.useAgentdTask.mockReturnValue(
+      answer(
+        taskDetails(failed, {
+          note: "raw refusal from Engine",
+          cloud: {
+            state: "failed",
+            modelAccess: "libraos",
+            workerUsd: 0,
+            inferenceUsd: 0,
+            totalUsd: 0,
+            githubRefusal: reason,
+          },
+        }),
+      ),
+    );
+    await using screen = await render(<BackgroundTasksPane threadRef={threadRef} />);
+    await expect.element(screen.getByRole(role, { name: action })).toBeVisible();
+    await expect.element(screen.getByText("raw refusal from Engine")).not.toBeInTheDocument();
+  },
+);

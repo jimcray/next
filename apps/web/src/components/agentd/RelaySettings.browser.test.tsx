@@ -56,6 +56,9 @@ vi.mock("../../state/environments", async (importOriginal) => ({
 }));
 vi.mock("../../state/managedPolicy", () => ({ useManagedPolicy: () => state.policy }));
 vi.mock("../../confirmDialog", () => ({ requestConfirmDialog: state.confirm }));
+vi.mock("./LibraosPlans", () => ({
+  SeeLibraosPlansButton: () => <button type="button">See plans</button>,
+}));
 
 import { RelaySettings } from "./RelaySettings";
 
@@ -257,4 +260,29 @@ it("says the policy keeps a registered relay off, and still lets it be turned of
     .toBeVisible();
   await expect.element(page.getByText("Not allowed")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Turn off" })).toBeVisible();
+});
+
+it("offers the plans when the relay refuses this computer for its plans", async () => {
+  setup({
+    status: {
+      ...connected,
+      relay: {
+        relayUrl: "https://relay.example.com",
+        hostId: "host-1",
+        online: false,
+        notAllowed: true,
+        libraos: false,
+      },
+    },
+  });
+  await using _screen = await render(<RelaySettings />);
+  await expect.element(page.getByText("Not allowed", { exact: true })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "See plans" })).toBeVisible();
+});
+
+it("offers no plans while the relay connection is allowed", async () => {
+  setup();
+  await using _screen = await render(<RelaySettings />);
+  await expect.element(page.getByText("Connected", { exact: true })).toBeVisible();
+  expect(page.getByRole("button", { name: "See plans" }).elements()).toHaveLength(0);
 });

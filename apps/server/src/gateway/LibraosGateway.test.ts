@@ -1211,6 +1211,7 @@ const plansBody = {
       price_usd: 200,
       interval: "year",
       summary: "More tokens.",
+      includes: ["Five times Plus's model use.", 7, "", "Priority Cloud Workers."],
       state: "available",
     },
     {
@@ -1219,6 +1220,7 @@ const plansBody = {
       price_usd: 50,
       interval: "month",
       summary: "",
+      includes: "Shared credit.",
       state: "coming_soon",
     },
     // Unreadable entries are left out; an unknown state shows the plan with nothing to click.
@@ -1252,6 +1254,7 @@ it.effect("plans reads Console's plans with the connected key", () => {
           priceUsd: 200,
           interval: "year",
           summary: "More tokens.",
+          includes: ["Five times Plus's model use.", "Priority Cloud Workers."],
           state: "available",
         },
         {
